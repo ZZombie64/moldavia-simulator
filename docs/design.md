@@ -191,7 +191,7 @@ casa è persa, e il riepilogo lo dice.
 per la roba pesante. All'alba quella che si sarebbe venduta (in garage, nel baule, sul motorino, nel sidecar) ci va da sola;
 quando è pieno il resto lo compra lo Zio Tolea come sempre. **Tre posti nel box** [deciso], sei nell'officina, nove nel capannone;
 entra prima quella che vale di più [proposta]. Di giorno si prende dallo scaffale, si porta a mano o su un mezzo fino allo
-Sputnik e si vende a Filipp: paga il **90%** del valore, lo Zio Tolea il 60%, e Filipp non si stufa dei doppioni [proposta]. Di notte
+Sputnik e si vende a Filipp: paga il **90%** del valore, lo Zio Tolea il 70%, e Filipp non si stufa dei doppioni [proposta]. Di notte
 è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
 Se sono presi tutti e la cassa non copre la cauzione, o manca qualcosa alla quota l'ultimo giorno, lo Zio Tolea si prende la
 roba al suo prezzo finché basta: la stash non deve far finire la partita [proposta]. Chi la perde tutta è solo la banda che si
@@ -1960,7 +1960,7 @@ plastilina che si muove.
 
 **I civili si muovono come persone** [24 dicembre, ordine di Phil: tutti, non solo quelli di Navi]: passo con ginocchia e
 bacino, soste, saluti, sguardi; chi sta fermo respira, parla a turno e gesticola. Anche lo Zio Tolea, **col modello di
-sempre** [deciso da Phil]. Quanto spesso e quali gesti: [proposta]. Codice: `client/src/npc/acting.ts`.
+sempre** [deciso da Phil]. Di notte dorme chino sul bancone e russa [chiesto da Phil, 1 gennaio]. Quanto spesso e quali gesti: [proposta]. Codice: `client/src/npc/acting.ts`.
 
 ### Filtro VHS diegetico [deciso]
 
@@ -2056,7 +2056,7 @@ garage con lavagna e ricettatore, mappa di carta, upgrade a livelli, quartiere v
 - **Stagione:** fine estate, 14 settembre 1996 (Phil: «non settare il gioco d'inverno»). [deciso]
 - **Notte:** 8 minuti e 45 reali, dalle 01:00 alle 06:00 [deciso da Phil] sull'orologio della videocamera; avvisi al 75% e al 92%.
   Il capo chiude la notte dalla lavagna quando tutti i liberi sono alla base; chi resta fuori perde ciò che porta.
-- **Vendita:** il ricettatore paga il 60% del valore della roba depositata. Il riepilogo dell'alba lo dice: valore, sconto
+- **Vendita:** il ricettatore paga il 70% del valore della roba depositata e si tiene il 30% [deciso da Phil, 1 gennaio; prima 60 e 40]. Il riepilogo dell'alba lo dice: valore, sconto
   per la roba già vista, quota dello Zio Tolea [chiesto da Phil, 26 dicembre].
 - **Serrature:** socchiusa 0,5 s, chiusa 4 s, blindata 9 s. Scassinatore ×0,45; Forte ×0,55 sulle blindate
   (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli a livelli (vedi «Upgrade a livelli»).

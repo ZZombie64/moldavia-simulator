@@ -316,7 +316,7 @@ export const LETHAL_FALL = 3.2;
 export const DOG_LETHAL_THROW = 15;
 
 /** Quota del ricettatore: quanto paga rispetto al valore del bottino. */
-export const FENCE_CUT = 0.6;
+export const FENCE_CUT = 0.7;
 
 export const ROLES = ['autista', 'scassinatore', 'armato', 'forte', 'fred'] as const;
 export type Role = (typeof ROLES)[number];

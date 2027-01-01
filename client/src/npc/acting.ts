@@ -377,11 +377,19 @@ export interface Figure {
 }
 export const FIGURES: Figure[] = [];
 
+/** ogni quanti secondi russa lo Zio Tolea */
+const SNORE = 3.4;
+
 /**
  * Lo Zio Tolea sullo sgabello: il modello resta il suo (Phil), si muovono i pezzi che ha già — busto, testa, braccia
- * con le mani (catalog/persone, «zio-tolea»). Respira, guarda chi arriva al bancone, gesticola, tamburella, fa spallucce
+ * con le mani (catalog/persone, «zio-tolea»). Respira, guarda chi arriva al bancone, gesticola, tamburella, fa spallucce.
+ * Di notte dorme seduto, chino sul bancone
  */
-export function createTolea(tags: Tags): ReturnType<typeof createIdler> {
+export function createTolea(
+  tags: Tags,
+  /** il verso, da sentire lì */
+  snore: (x: number, z: number) => void,
+): ReturnType<typeof createIdler> {
   const { busto, testa } = tags;
   const [L, R] = [tags['braccio-s'], tags['braccio-d']];
   // testa e braccia vanno dietro al busto
@@ -389,8 +397,36 @@ export function createTolea(tags: Tags): ReturnType<typeof createIdler> {
   for (const o of [testa, L, R]) if (o) busto?.attach(o);
   let look = 0,
     nod = 0;
+  /** l'ultima russata sentita */
+  let snored = -1;
+  /**
+   * Dorme: a ogni russata si alzano schiena, spalle e testa, poi lo sbuffo le lascia andare. Ne fa sei, tace un po', e
+   * ogni tanto un sobbalzo. Dall'ora del server: uguale per tutti
+   */
+  const sleep = (u: number, a: Around) => {
+    const n = Math.floor(u / SNORE);
+    const x = u / SNORE - n;
+    const loud = n % 10 < 6;
+    // tira il fiato per quasi metà del tempo, poi lo lascia andare piano
+    const air = (x < 0.4 ? smooth(x / 0.4) : 1 - smooth((x - 0.4) / 0.5)) * (loud ? 1 : 0.55);
+    const start = pulse(u, 47, 0.9);
+    // ogni tanto gira la testa dall'altra parte
+    const side = THREE.MathUtils.clamp(Math.sin(u * 0.045) * 9, -1, 1);
+    busto?.rotation.set(-0.36 + air * 0.07 + start * 0.06, 0, side * 0.05);
+    busto?.scale.set(1 + air * 0.015, 1 + air * 0.012, 1 + air * 0.045);
+    testa?.rotation.set(-0.6 + air * 0.12 + start * 0.2, side * 0.3, side * 0.2);
+    // le mani restano sul bancone
+    R?.rotation.set(0.3 - air * 0.07, 0, 0);
+    L?.rotation.set(0.3 - air * 0.07 + start * 0.08, 0, 0);
+    if (n === snored) return;
+    // chi arriva a metà di una russata sente la prossima
+    if (loud && x < 0.3 && a.near?.[0] && Math.hypot(a.near[0].x - a.x, a.near[0].z - a.z) < 12)
+      snore(a.x, a.z);
+    snored = n;
+  };
   return (dt, t, own, a) => {
     const u = t + own;
+    if (a.asleep) return sleep(u, a);
     const guest = (a.near ?? []).find((p) => Math.hypot(p.x - a.x, p.z - a.z) < 4.5);
     const lean = Math.sin(u * 0.45) * 0.035 - (guest ? 0.05 : 0);
     if (busto) {
