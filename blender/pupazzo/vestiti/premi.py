@@ -1,6 +1,7 @@
 # I capi che si comprano dopo un achievement (Phil, 26 dicembre): la stampa della palla 8 per la maglietta e tre cappelli,
 # la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Il 31: «The shoes», e i due
-# da muratore gratis per tutti: il cappello di giornale e la maglietta con la toppa. Colori fissi.
+# da muratore gratis per tutti: il cappello di giornale e la maglietta con la toppa. L'1 gennaio: la coppola rifatta, il cappello della festa e il
+# fazzoletto a fiori. Colori fissi.
 import bpy, bmesh, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
@@ -422,7 +423,207 @@ def toppa():
     make('Stampa_Toppa', m, ('surface', ['Maglietta']))
 
 
+def _gusci():
+    """la testa sola, col suo centro: dove si appoggiano coppola e fazzoletto. fuori(p, gap) tiene p fuori dalla testa"""
+    skin = Env(['_testa_neutra'])
+    ys = [skin.toward((0, 0, 1.6), Vector((0, s, 0)), .6)[0].y for s in (-1, 1)]
+    cy = sum(ys) / 2; C = Vector((0, cy, 1.58))
+    def fuori(p, gap):
+        q = Vector(p) - C; h = skin.toward(C, q, .6)
+        return Vector(p) if not h or q.length > (h[0] - C).length + gap else C + q.normalized() * ((h[0] - C).length + gap)
+    return skin, cy, C, fuori
+
+
+def coppola():
+    """la coppola (Phil, 1 gennaio: «rifai la coppola meglio»): otto spicchi di tweed a spina di pesce, piatta e tirata in
+    avanti sulla visiera, col bottone; i bordi lisi, una toppa dietro"""
+    m = Mesh(); N, NR = 80, 24; rnd = __import__('random').Random(11)
+    T1, T2, CUCE, LISO, TOPPA = (.36, .3, .22), (.27, .225, .165), (.17, .14, .1), (.47, .41, .32), (.3, .31, .33)
+    skin, cy, C, fuori = _gusci()
+    D = [Vector((math.sin(math.tau * i / N), -math.cos(math.tau * i / N), 0)) for i in range(N)]
+    R = []
+    for d in D:
+        h = skin.toward((0, cy, 1.62), d, .6); R.append((Vector((h[0].x, h[0].y - cy, 0))).length)
+    smooth = lambda t: t * t * (3 - 2 * t)
+    def orlo(f):            # f: 1 davanti, -1 dietro
+        return 1.628 + .012 * f
+    def punto(i, t):
+        """t da 0 (l'orlo sulla testa) a 1 (il bottone)"""
+        d = D[i]; f = -d.y; av = max(0, f)
+        gonfio = .034 + .05 * av ** 2 + .012 * abs(d.x)               # quanto esce sopra l'orlo
+        cima = 1.806 - .004 * f
+        fianco = .36
+        if t < fianco:      # dall'orlo al punto più largo, morbido
+            u = t / fianco
+            r = R[i] + .01 + gonfio * smooth(u) ** .8
+            z = orlo(f) + (.058 - .034 * av ** 2) * u
+        else:               # il piatto, che cala verso la visiera
+            u = (t - fianco) / (1 - fianco)
+            r = (R[i] + .01 + gonfio) * math.cos(u * math.pi / 2) ** .8 if u < 1 else 0
+            lo = orlo(f) + .058 - .034 * av ** 2
+            z = lo + (cima - lo) * math.sin(u * math.pi / 2) ** 1.15
+        sp = (i % 10) / 10                                            # gli spicchi: un filo gonfi fra una cucitura e l'altra
+        r += .005 * math.sin(math.pi * sp) * math.sin(math.pi * min(1, t * 1.15))
+        return fuori(Vector((0, cy, z)) + d * r, .012)
+    def colore(i, j):
+        if i % 10 == 0 and j > 1: return CUCE
+        if j == 0: return CUCE
+        if 41 <= i <= 46 and 8 <= j <= 12: return CUCE if i in (41, 46) or j in (8, 12) else TOPPA
+        if j in (8, 9) and rnd.random() < .22: return LISO           # liso dove piega
+        a = (i % 10) // 5
+        return T1 if ((i if a else -i) + j) % 4 < 2 else T2
+    V = [[m.v(punto(i, j / NR)) for i in range(N)] for j in range(NR)]
+    for j in range(NR - 1):
+        for i in range(N):
+            k = (i + 1) % N; m.f((V[j][i], V[j][k], V[j + 1][k], V[j + 1][i]), colore(i, j))
+    top = m.v(punto(0, 1))
+    for i in range(N): m.f((V[-1][i], V[-1][(i + 1) % N], top), T2)
+    # la fascia dentro l'orlo: tocca la testa, sotto non si vede il vuoto
+    giu = [m.v(fuori(Vector((0, cy, orlo(-d.y) - .012)) + d * (R[i] - .004), .002)) for i, d in enumerate(D)]
+    for i in range(N): m.f((giu[i], giu[(i + 1) % N], V[0][(i + 1) % N], V[0][i]), CUCE)
+    blob(m, top.co + UP * .002, (.017, 0, 0), (0, .017, 0), (0, 0, .008), T2, e1=.8, e2=1, nu=12, nv=6)
+    # la visiera: corta, rigida, bombata, che spunta da sotto il davanti
+    NA, NB = 28, 7; su, giu2 = [], []
+    for b in range(NB + 1):
+        u = b / NB; r1, r2 = [], []
+        for a in range(NA + 1):
+            g = math.radians(-58 + 116 * a / NA); d = Vector((math.sin(g), -math.cos(g), 0))
+            i = round((math.degrees(g) % 360) / 360 * N) % N
+            lun = .128 * max(0, math.cos(g * 90 / 62)) ** .55
+            p = Vector((0, cy, 1.638 - .03 * u ** 1.4 - .034 * abs(math.sin(g)) ** 2)) + d * (R[i] - .006 + (lun + .008) * u)
+            p = fuori(p, .006); r1.append(m.v(p + UP * .0055)); r2.append(m.v(p - UP * .0055))
+        su.append(r1); giu2.append(r2)
+    for b in range(NB):
+        for a in range(NA):
+            c = (LISO if rnd.random() < .5 else T1) if b == NB - 1 else CUCE if b == NB - 2 else T1 if (a + b) % 4 < 2 else T2
+            m.f((su[b][a], su[b][a + 1], su[b + 1][a + 1], su[b + 1][a]), c)
+            m.f((giu2[b][a], giu2[b + 1][a], giu2[b + 1][a + 1], giu2[b][a + 1]), CUCE)
+    for a in range(NA): m.f((su[-1][a], su[-1][a + 1], giu2[-1][a + 1], giu2[-1][a]), LISO)
+    for a in (0, NA):
+        for b in range(NB): m.f((su[b][a], su[b + 1][a], giu2[b + 1][a], giu2[b][a]), T2)
+    make('Acc_Coppola', m, ('bone', 'head'))
+
+
+def festa():
+    """il cappello della festa dei paesi moldavi (Phil, 1 gennaio): feltro nero un po' stinto, nastro coi tre colori,
+    fiori di stoffa e una piuma di pavone"""
+    m = Mesh(); rnd = __import__('random').Random(3)
+    F1, F2, F3 = (.1, .09, .09), (.135, .12, .115), (.2, .18, .165)
+    BLU, GIALLO, ROSSO = (.13, .22, .45), (.78, .6, .16), (.58, .11, .11)
+    prof = [(1.626, -.004, 1, 0), (1.606, .028, 1, 0), (1.602, .055, 1, 0), (1.61, .08, 1, 0), (1.63, .098, 1, 0), (1.648, .103, 1, 0),
+            (1.65, .096, 1, 0), (1.634, .082, 1, 0), (1.619, .06, 1, 0), (1.618, .036, 1, 0), (1.626, .026, 1, 0),
+            (1.637, .027, 1, 0), (1.651, .0265, 1, 0), (1.665, .0255, 1, 0), (1.679, .0225, 1, 0), (1.72, .019, .985, 0), (1.765, .016, .95, 0),
+            (1.8, .012, .9, 0), (1.814, .004, .8, 0), (1.806, 0, .62, 0), (1.797, 0, .35, 0)]
+    def col(j, i):
+        if j in (11, 12, 13): return (BLU, GIALLO, ROSSO)[j - 11]
+        if j in (4, 5, 17): return F3 if rnd.random() < .6 else F2    # l'orlo liso e impolverato
+        return F2 if rnd.random() < .25 else F1
+    cy, base = nuovi.lathe(m, prof, col, n=48)
+    def sul(g, z, gap):
+        a = math.radians(g); d = Vector((math.sin(a), -math.cos(a), 0)); r = max(base, key=lambda b: b[0].dot(d))[1]
+        return Vector((0, cy, z)) + d * (r + gap), d
+    # il mazzetto, da un lato: tre fiori di stoffa, le foglie
+    for g, z, r, c in ((62, 1.668, .03, (.68, .13, .15)), (42, 1.66, .023, (.84, .8, .68)), (82, 1.655, .023, (.8, .5, .16))):
+        p, d = sul(g, z, .03); S = d.cross(UP)
+        for s in (-1, 1): blob(m, p + S * s * r * 1.15 - UP * r * .55, S * r * .6, UP * r * .3, d * .004, (.2, .32, .15), e1=1, e2=1, nu=8, nv=4)
+        for strato, n, k in ((1, 6, .62), (.55, 5, .5)):
+            for i in range(n):
+                a = math.tau * i / n + strato; q = S * math.cos(a) + UP * math.sin(a)
+                blob(m, p + q * r * strato * .62 + d * (.011 - .007 * strato), q * r * k * .62, d.cross(q) * r * k * .6, d * .005,
+                     tuple(x * (1 if strato == 1 else .8) for x in c), e1=1, e2=1, nu=8, nv=5)
+        blob(m, p + d * .013, S * r * .22, UP * r * .22, d * .004, (.72, .58, .2), e1=1, e2=1, nu=8, nv=4)
+    # la piuma: lo stelo, le barbe spelacchiate e l'occhio
+    p, d = sul(74, 1.67, .024)
+    pts = chaikin([p, p + Vector((.012, .03, .07)), p + Vector((.022, .07, .14)), p + Vector((.02, .125, .19))], 2)
+    sweep(m, pts, .0028, .0028, (.5, .46, .3), seg=6)
+    for k in range(3, len(pts) - 1):
+        t = (pts[k + 1] - pts[k - 1]).normalized(); n = t.cross(d).normalized(); w = .014 + .012 * math.sin(math.pi * k / len(pts))
+        for s in (-1, 1):
+            if rnd.random() < .1: continue
+            b = pts[k] + n * s * w + t * .018
+            sweep(m, [pts[k], pts[k].lerp(b, .5) + t * .002, b], .0052, .0016, ((.12, .3, .2), (.2, .36, .17))[k % 2], seg=5, normals=[d] * 3)
+    e = pts[-1]; t = (pts[-1] - pts[-3]).normalized(); n = t.cross(d).normalized()
+    for w, c, up in ((.03, (.36, .4, .13), 0), (.021, (.5, .3, .13), .0025), (.0145, (.08, .38, .42), .005), (.008, (.07, .09, .28), .0075)):
+        for f in (1, -1): blob(m, e + d * up * f, t * w * 1.25, n * w, d * .0022, c, e1=1, e2=1, nu=14, nv=4)
+    make('Acc_Festa', m, ('bone', 'head'))
+
+
+def fazzoletto():
+    """il fazzoletto a fiori delle nonne (Phil, 1 gennaio), annodato sotto il mento: rosso stinto, l'orlo nero, rose e foglie"""
+    m = Mesh(); N, NE = 60, 20; rnd = __import__('random').Random(8)
+    FONDO, FONDO2, ORLO = (.5, .1, .1), (.44, .085, .09), (.09, .08, .09)
+    skin, cy, _, _ = _gusci(); C = Vector((0, cy, 1.54))
+    giro = [(0, 40), (34, 37), (54, 22), (68, -8), (82, -40), (100, -50), (130, -46), (180, -48)]
+    def low(g):
+        for (a, p), (b, q) in zip(giro, giro[1:]):
+            if g <= b:
+                t = (g - a) / (b - a); return p + (q - p) * t * t * (3 - 2 * t)
+        return giro[-1][1]
+    Dv, R = [], []
+    for j in range(NE):
+        dr, rr = [], []
+        for i in range(N):
+            a = math.tau * i / N; g = math.degrees(a); lo = low(min(g, 360 - g))
+            el = math.radians(lo + (87 - lo) * j / (NE - 1))
+            d = Vector((math.sin(a) * math.cos(el), -math.cos(a) * math.cos(el), math.sin(el)))
+            dr.append(d); rr.append((skin.toward(C, d, .6)[0] - C).length)
+        Dv.append(dr); R.append(rr)
+    for _ in range(6):      # la stoffa è tesa: passa sopra le orecchie senza bozzi
+        R = [[max(R[j][i], (R[j][i - 1] + R[j][(i + 1) % N] + R[max(0, j - 1)][i] + R[min(NE - 1, j + 1)][i]) / 4) for i in range(N)] for j in range(NE)]
+    piega = lambda i, j: .004 * math.sin(i * 1.3 + j * .25) * max(0, 1 - j / 9)
+    P = [[C + Dv[j][i] * (R[j][i] + .016 + .014 * min(1, j / 6) + piega(i, j)) for i in range(N)] for j in range(NE)]
+    V = [[m.v(p) for p in r] for r in P]
+    for j in range(NE - 1):
+        for i in range(N):
+            k = (i + 1) % N
+            m.f((V[j][i], V[j][k], V[j + 1][k], V[j + 1][i]), ORLO if j == 0 or j == 2 else FONDO2 if (i * 5 + j * 3) % 7 == 0 else FONDO)
+    top = m.v(sum(P[-1], Vector()) / N + UP * .002)
+    for i in range(N): m.f((V[-1][i], V[-1][(i + 1) % N], top), FONDO)
+    sweep(m, [p - Dv[0][i] * .01 for i, p in enumerate(P[0])], .007, .009, ORLO, seg=6, closed=True)
+    # dietro, la punta: il fazzoletto è un quadrato piegato a triangolo, e sulla nuca scende
+    A, B = round(N * 112 / 360), round(N * 248 / 360); K = B - A; NT = 9; T = []
+    retro = max(p.y for p in P[1])
+    for q in range(NT + 1):
+        t = q / NT; riga = []
+        for i in range(K + 1):
+            u = 2 * i / K - 1; su = P[2][(A + i) % N]; lato = (1 - t) ** .85
+            orlo = C + (su - C) * 1.02
+            giu = Vector((su.x * lato, retro - .002 - .032 * t - .05 * (u * lato) ** 2 + .006 * math.sin(u * 7) * t, orlo.z + (1.235 - orlo.z) * t))
+            riga.append(m.v(orlo.lerp(giu, min(1, t * 2.2))))
+        T.append(riga)
+    for q in range(NT):
+        for i in range(K):
+            c = ORLO if q >= NT - 1 or abs(2 * i / (K - 1) - 1) > .9 else FONDO2 if (i * 5 + q * 3) % 7 == 0 else FONDO
+            m.f((T[q][i], T[q][i + 1], T[q + 1][i + 1], T[q + 1][i]), c)
+            if q >= 1:      # il rovescio
+                r = [m.v(v.co - Vector((0, .005, 0))) for v in (T[q][i], T[q + 1][i], T[q + 1][i + 1], T[q][i + 1])]; m.f(r, FONDO2)
+    env = _env(m)
+    # le rose: in file sfalsate, dai bordi alla nuca
+    for el, n, sfasa in ((62, 5, 0), (36, 9, 20), (8, 9, 0), (-20, 8, 22)):
+        for i in range(n):
+            g = (360 * i / n + sfasa) % 360; gg = min(g, 360 - g)
+            if el < low(gg) + 13: continue
+            a, b = math.radians(g), math.radians(el)
+            h = env.toward(C, Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b))), .6)
+            if h: nuovi.flower(m, h, .03 + rnd.random() * .008, ((.8, .74, .6), (.76, .42, .42), (.74, .53, .17))[(i + el) % 3], (.3, .07, .08))
+    # i due capi, che girano sotto il mento, e il nodo
+    # (i capi partono dall'orlo ai lati: col giro intero passavano sulla bocca)
+    giu = []
+    for k in range(25):
+        a = math.pi * k / 24; d = Vector((math.cos(a), -.62 * math.sin(a), -math.sin(a)))
+        h = skin.toward((0, cy - .05, 1.45), d, .5)
+        if h: giu.append((h[0] + h[1] * .012, h[1]))
+    sweep(m, [p for p, _ in giu], lambda t: .03 - .012 * math.sin(math.pi * t), .008, lambda t, a: FONDO, seg=10, normals=[q for _, q in giu], shape=2.6)
+    k = min(giu, key=lambda x: abs(x[0].x))[0] + Vector((0, -.016, -.004))
+    blob(m, k, (.034, 0, 0), (0, .02, 0), (0, 0, .024), FONDO2, e1=.8, e2=.8, nu=12, nv=8)
+    for s in (1, -1):       # i capi che pendono, corti: non entrano nel petto
+        pts = chaikin([k, k + Vector((s * .035, -.014, .004)), k + Vector((s * .07, -.026, -.016)), k + Vector((s * .098, -.03, -.05))])
+        sweep(m, pts, lambda t: .013 + .02 * t, .0055, lambda t, a: ORLO if t > .86 else FONDO, seg=8, normals=[(0, -1, 0)] * len(pts), shape=3)
+    make('Acc_Fazzoletto', m, ('bone', 'head'))
+
+
 def build():
     acc.SKIN = acc.skin()
     palla8(); aviatore(); notte(); samovar(); baseball(); antenna(); the_shoes(); giornale(); toppa()
+    coppola(); festa(); fazzoletto()
     for o in bpy.data.collections['Vestiti'].objects: o.data.name = o.name

@@ -531,6 +531,7 @@ type Choice = Lock & {
     | 'chiodo'
     | 'drago'
     | 'pelliccia'
+    | 'nonna'
     | 'tattica';
   print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8' | 'baseball' | 'toppa';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
@@ -640,6 +641,17 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Cappello di giornale', price: 0 },
       { name: 'Newspaper hat' },
       { name: 'Gorro de periódico' },
+    ),
+    // due moldavi (Phil, 1 gennaio) [quali e prezzi: proposta]
+    tl(
+      { name: 'Cappello della festa', price: 90 },
+      { name: 'Village feast hat' },
+      { name: 'Sombrero de fiesta' },
+    ),
+    tl(
+      { name: 'Fazzoletto della nonna', price: 50 },
+      { name: 'Granny’s headscarf' },
+      { name: 'Pañuelo de la abuela' },
     ),
   ],
   jacket: [
@@ -860,6 +872,18 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       },
       { name: 'Tactical plate carrier' },
       { name: 'Chaleco táctico' },
+    ),
+    // quella che si ruba nelle case: venduta una, si compra (Phil, 1 gennaio) [prezzo: proposta]
+    tl(
+      {
+        name: 'Pelliccia della nonna',
+        color: [0.27, 0.155, 0.085],
+        price: 600,
+        trophy: 'pelliccia' as TrophyId,
+        shape: 'nonna',
+      },
+      { name: 'Granny’s fur coat' },
+      { name: 'Abrigo de piel de la abuela' },
     ),
   ],
   pants: [
@@ -1243,6 +1267,9 @@ export function withOffer(g: Gear, id: string): Gear {
   }
   return { ...g, clothes: [...g.clothes, `${a}:${b}`] };
 }
+
+/** serve a qualcosa raccoglierlo? No, se ce l'ha già nuovo: resta lì per un altro */
+export const wantsTool = (g: Gear, t: ToolId) => !g.tools.includes(t) || !!g.wear?.[t];
 
 // ---- chi può fare cosa ----
 

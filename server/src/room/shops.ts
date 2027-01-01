@@ -23,6 +23,7 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
+  wantsTool,
   lockOf,
   upgradeGarage,
   EXTRAS,
@@ -361,6 +362,19 @@ export class Shops {
     saveGangs();
     this.room.broadcastLobby();
     send(c.ws, { t: 'worn', tool, left: now.tools.includes(tool) ? usesLeft(now, tool)! : 0 });
+  }
+
+  /** un attrezzo trovato in una casa: è suo, nuovo (alla cintura, se c'è posto). Falso se ce l'ha già nuovo */
+  foundTool(userId: string, tool: ToolId) {
+    const c = this.room.clients.get(userId);
+    const gear = gearOf(this.room.gang, userId);
+    if (!c || !wantsTool(gear, tool)) return false;
+    const now = withOffer(gear, `tool:${tool}`);
+    (this.room.gang.gear ??= {})[userId] = now;
+    saveGangs();
+    this.room.broadcastLobby();
+    send(c.ws, { t: 'foundTool', tool, belt: now.equip.includes(tool) });
+    return true;
   }
 
   /** quali attrezzi si porta alla cintura stanotte */

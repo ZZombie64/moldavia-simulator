@@ -77,6 +77,8 @@ schiena), `_Pelliccia` (con le falde del cappotto) e la tenuta tattica `Giacca_T
 `Acc_Guanti_Tattici`. Poche tinte per pezzo: ogni cambio di colore fra due facce sono vertici in più nel file.
 I capi del 26 dicembre, per gli achievement, stanno in `vestiti/premi.py`: `Stampa_Palla8`, `Acc_Aviatore`, `Acc_Notte`, `Acc_Samovar`, e dal 28
 `Stampa_Baseball` e `Acc_Antenna`, dal 31 `Scarpe_Theshoes` (le stringate, col calzino lilla sopra i pantaloni).
+Dal 1 gennaio, sempre in `premi.py`: `Acc_Coppola` (prima era in codice), `Acc_Festa` (feltro col tricolore), `Acc_Fazzoletto`
+(coi capelli di sotto, annodato al mento); in `grado.py` `Giacca_Nonna`, la pelliccia della nonna. `Stampa_Righe` è rossa.
 I capelli (`vestiti/capelli.py`) sono due pezzi: `Acc_Capelli` a testa scoperta, `Acc_Capelli_Sotto` con un cappello.
 Gli altri cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 

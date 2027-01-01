@@ -1,4 +1,5 @@
 import { depotItem } from './depot';
+import type { ToolId } from './gear';
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
@@ -104,7 +105,13 @@ export type ItemKind =
   | 'tanicaAlcol'
   | 'bustaPaga'
   // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
-  | 'radioSovietica';
+  | 'radioSovietica'
+  // la roba moldava (Phil, 1 gennaio)
+  | 'nai'
+  | 'camiciaRicamata'
+  | 'brocca'
+  // un attrezzo da cintura dimenticato in casa, rarissimo: quale, sta in `tool` (rollApartment)
+  | 'attrezzo';
 
 export interface ItemDef {
   name: string;
@@ -508,6 +515,56 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Nesting dolls' },
     { name: 'Matrioskas' },
+  ),
+  // la roba moldava (Phil, 1 gennaio) [quali, prezzi e forme: proposta]
+  nai: tl(
+    {
+      name: 'Nai (flauto di Pan)',
+      shape: ['XX', 'X.'],
+      value: 150,
+      size: 0.3,
+      color: [0.66, 0.46, 0.23],
+      weight: 1,
+    },
+    { name: 'Nai (pan flute)' },
+    { name: 'Nai (flauta de Pan)' },
+  ),
+  camiciaRicamata: tl(
+    {
+      name: 'Camicia ricamata (ie)',
+      shape: ['XX'],
+      value: 95,
+      size: 0.34,
+      color: [0.84, 0.79, 0.67],
+      weight: 2,
+    },
+    { name: 'Embroidered blouse (ie)' },
+    { name: 'Blusa bordada (ie)' },
+  ),
+  brocca: tl(
+    {
+      name: 'Brocca di terracotta',
+      shape: ['X', 'X'],
+      value: 50,
+      size: 0.26,
+      color: [0.58, 0.29, 0.16],
+      weight: 4,
+    },
+    { name: 'Painted clay jug' },
+    { name: 'Jarra de barro pintada' },
+  ),
+  // non si porta allo Zio Tolea: resta a chi lo trova (TOOL_ODDS)
+  attrezzo: tl(
+    {
+      name: 'Attrezzo',
+      shape: ['X'],
+      value: 0,
+      size: 0.3,
+      color: [0.62, 0.64, 0.66],
+      weight: 0,
+    },
+    { name: 'Tool' },
+    { name: 'Herramienta' },
   ),
   // la roba della cucina: sul piano, sul frigo, nei pensili; il caviale anche nel congelatore
   caviale: tl(
@@ -1049,6 +1106,10 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   videogioco: ['cameretta', 'soggiorno'],
   proiettore: ['soggiorno', 'studio', 'camera'],
   matrioska: ['soggiorno', 'cameretta', 'camera'],
+  nai: ['soggiorno', 'cameretta', 'studio'],
+  camiciaRicamata: ['camera', 'soggiorno'],
+  brocca: ['cucina', 'soggiorno'],
+  attrezzo: ['cucina', 'officina', 'corridoio', 'studio', 'soggiorno'],
   collana: ['camera', 'bagno'],
   rame: ['officina', 'bagno', 'cucina'],
   termosifone: ALL_ROOMS,
@@ -1220,7 +1281,7 @@ const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
     'medaglie',
     'binocolo',
   ],
-  vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli', 'matrioska'],
+  vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli', 'matrioska', 'brocca'],
   tubi: ['rame'],
 };
 
@@ -1323,6 +1384,8 @@ export interface ApartmentRoll {
     stash?: VillaStash;
     /** le villette: sta in cortile, davanti al capanno (si vede e si prende senza aprire la casa) */
     yard?: boolean;
+    /** un attrezzo dimenticato: chi lo prende se lo tiene */
+    tool?: ToolId;
   }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
@@ -1606,6 +1669,20 @@ function radioHome(citySeed: number, building: number) {
   if (r() >= RADIO_ODDS) return null;
   return `${Math.floor(r() * RADIO_FLOORS)}-${r() < 0.5 ? 'L' : 'R'}`;
 }
+/**
+ * «molto molto raramente» (Phil, 1 gennaio) in casa c'è un attrezzo di quelli da cintura: una casa su 80 [proposta]. Uno
+ * qualunque, con la stessa probabilità
+ */
+const TOOL_ODDS = 1 / 80;
+const LOST_TOOLS: readonly ToolId[] = [
+  'pinze',
+  'piede',
+  'chiave',
+  'salame',
+  'scotch',
+  'tagliavetro',
+  'stetoscopio',
+];
 const ARMED_RICH = 1.5;
 const ARMED_PER_RANK = 0.1;
 /**
@@ -1642,6 +1719,15 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       id: `${aptId}:${roll.items.length}`,
       kind: 'radioSovietica',
       spot: hashSeed(citySeed, `${aptId}/radio`) % 1000,
+    });
+  // e l'attrezzo dimenticato, allo stesso modo
+  const r = mulberry32(hashSeed(citySeed, `${aptId}/attrezzo`));
+  if (r() < TOOL_ODDS)
+    roll.items.push({
+      id: `${aptId}:${roll.items.length}`,
+      kind: 'attrezzo',
+      tool: LOST_TOOLS[Math.floor(r() * LOST_TOOLS.length)]!,
+      spot: Math.floor(r() * 1000),
     });
   return roll;
 }

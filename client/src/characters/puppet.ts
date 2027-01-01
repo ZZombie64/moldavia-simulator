@@ -20,6 +20,7 @@ export function suitColor(role: Role | null, outfit?: Partial<Outfit>): RGB {
 /** i pezzi del pupazzo per accessorio, al viso, al collo e alle mani (stesso ordine di OUTFIT in shared) */
 /** i cappelli fatti in Blender: gli altri sono in codice (pupazzo-accessori), e lì 3 = niente */
 const ACC_HAT: Record<number, string> = {
+  1: 'Acc_Coppola',
   10: 'Acc_Cusma',
   11: 'Acc_Paglia',
   [HELMET]: 'Acc_Elmetto',
@@ -28,6 +29,8 @@ const ACC_HAT: Record<number, string> = {
   15: 'Acc_Samovar',
   [ANTENNA]: 'Acc_Antenna',
   17: 'Acc_Giornale',
+  18: 'Acc_Festa',
+  19: 'Acc_Fazzoletto',
 };
 const ACC_EXTRA: string[][] = [
   [],

@@ -1,10 +1,18 @@
-import { ITEMS, type ItemKind } from '@game/shared';
+import { ITEMS, type ItemKind, type ToolId } from '@game/shared';
 import { assetMesh } from '../assets';
 
 // Modellini del bottino: stanno nella libreria (assets/catalog/oggetti/bottino.ts), qui solo la scala.
 
-/** Modellino di un oggetto. `inPlace`: com'è nell'appartamento (tappeto appeso, pelliccia sulla gruccia). */
-export function makeItemModel(kind: ItemKind, inPlace = false) {
+/**
+ * Modellino di un oggetto. `inPlace`: com'è nell'appartamento (tappeto appeso, pelliccia sulla gruccia); `tool`: quale
+ * attrezzo, per quelli dimenticati nelle case.
+ */
+export function makeItemModel(kind: ItemKind, inPlace = false, tool: ToolId = 'pinze') {
+  if (kind === 'attrezzo') {
+    const g = assetMesh('attrezzo', { variant: tool, fine: true }).group;
+    g.scale.setScalar(1.6);
+    return g;
+  }
   const placed = inPlace && (kind === 'tappeto' || kind === 'pelliccia');
   const g = assetMesh(`bottino-${kind}`, {
     variant: placed ? 'in-posto' : undefined,

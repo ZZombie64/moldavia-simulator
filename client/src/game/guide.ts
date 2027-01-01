@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, inBase, vanHome, type LobbyState, type WorldState } from '@game/shared';
+import { L, inBase, itemKindOf, vanHome, type LobbyState, type WorldState } from '@game/shared';
 import { settings, saveSettings } from '../base/settings';
 import type { HintView } from '../heist/hud';
 import type { ApartmentInfo } from '../world/apartments/apartment';
@@ -69,7 +69,10 @@ export function createGuide(d: {
 
   const night = (): Step[] => {
     // la villetta della festa parte già aperta: non conta
-    const items = Object.values(d.world.items);
+    // un attrezzo trovato è già di chi l'ha preso: non è bottino, e i passi restano da fare
+    const items = Object.entries(d.world.items)
+      .filter(([id]) => itemKindOf(d.world.lootSeed, id) !== 'attrezzo')
+      .map(([, s]) => s);
     // come conta il server all'alba: nel deposito, per terra nella base, o nel baule parcheggiato lì
     const home = items.some(
       (s) =>
