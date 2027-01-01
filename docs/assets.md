@@ -725,7 +725,10 @@ La roba moldava, in Blender (`blender/bottino/bottino5.py`): flauto di Pan (`bot
 appesa a un attaccapanni a piede (`in-posto`), piegata in mano (`in-mano`). 🆕
 Gli attrezzi dimenticati nelle case usano i modelli della cintura (`attrezzo`), ingranditi 1,6 volte.
 
-Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
+Le borse dell'inventario, aperte e viste dall'alto, in Blender (`blender/borse/borse.py`, rifatte il 1 gennaio): `borsa-aperta`
+(catalogo `catalog/oggetti/borse.ts`), varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio, ognuna in
+`blender/borsa-<variante>/borsa-<variante>.glb`. Le misure interne sono in `BAGS` e in `MISURE` di `borse.py`: si cambiano
+insieme. Sotto c'è la coperta militare, `coperta-borse` (`blender/coperta-borse/coperta-borse.glb`). 🆕
 
 La stanza delle cassette di sicurezza (`blender/banca/cassette.py`): `cassette-sicurezza` (varianti `a`, `b`, `c`, `forzare`), `cassetta-banca`, `cancellata-cassette`, `tavolo-consulta`, `lampada-consulta`, `banco-registro`. 🆕
 

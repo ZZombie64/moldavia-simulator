@@ -411,7 +411,8 @@ Davide], senza baffi [chiesto da Phil, 26 dicembre]. **Di notte** [richiesta di 
 le luci sono spente.
 
 **A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),
-di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'effetto è solo di chi mangia o beve.
+di giorno o di notte; l'elenco sta sul foglio dell'inventario, coi minuti rimasti accanto a quello che fa effetto, e cosa fa
+ognuna si legge passandoci sopra [come è fatto: proposta, 1 gennaio]. L'effetto è solo di chi mangia o beve.
 
 | Tasto | Cosa        | Lei | Effetto                                                                                                                                  |
 | ----- | ----------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1697,15 +1698,20 @@ scala crollata li ferma finché è in piedi, e le porte chiuse sono chiuse anche
 ### Inventario fisico [deciso da Phil: niente caselle precise, la roba ha la fisica]
 
 **In 3D** [deciso da Phil: quello 2D non gli piaceva; come è fatto: proposta, da un'immagine di riferimento
-generata]: I o TAB (o prendere qualcosa) apre le borse **aperte, viste dall'alto**, in fila nella metà bassa dello
-schermo; il gioco dietro si scurisce ma resta. Le borse sono modelli veri (tasche di stoffa, sacco di plastica a
+generata]: I o TAB (o prendere qualcosa) apre le borse **aperte, viste dall'alto**, su una coperta
+militare; il gioco dietro si scurisce ma resta. Le borse sono modelli veri (tasche di stoffa, sacco di plastica a
 righe, borsone a quadri del mercato, zaino militare, astuccio di cuoio, carrello di filo) e la roba dentro sono
 i modellini del bottino, con la fisica 3D: cadono, si ribaltano, si ammucchiano storti. Una mano di plastilina fa
-da cursore; R o il tasto destro girano l'oggetto in mano. Sotto ogni borsa un pezzo di nastro adesivo col nome e
-una barra di quanto è piena. Tutto passa sotto il filtro VHS.
+da cursore; R o il tasto destro girano l'oggetto in mano. Sul davanti di ogni borsa un pezzo di nastro adesivo col nome e
+una barra di quanto è piena; quella dove cadrebbe la roba si illumina. Tutto passa sotto il filtro VHS.
 
-Sopra le borse c'è la **cintura** [deciso: si devono vedere bene attrezzi e roba]: gli attrezzi portati stanotte, coi posti vuoti, e
-l'arma coi colpi. A sinistra l'elenco della roba col valore e cosa sa fare il ruolo; a destra cosa fa ogni attrezzo e cosa è rimasto a casa.
+**Sempre grande** [chiesto da Phil, 1 gennaio: «quando fai troppi upgrade diventa piccolo»; come è fatto: proposta]: le borse si
+dispongono da sole in una, due o tre file, nel modo che riempie meglio lo schermo a sinistra del foglio, e con tutto
+comprato restano grandi quasi come col borsone e il secondo sacchetto. In alto la **cintura** [deciso: si devono vedere
+bene attrezzi e roba], in una striscia sua: gli attrezzi portati stanotte, coi posti vuoti, e l'arma; non rimpicciolisce con le
+borse, si stringe solo se i posti non ci stanno. A destra **un foglio solo**: la roba col valore (il pezzo più caro in
+cima), la spesa, gli attrezzi rimasti a casa e, se ci sta, cosa sa fare il ruolo; se è troppo pieno va via il ruolo, poi
+l'elenco della roba si accorcia. Cosa fanno attrezzi e spesa, e i colpi dell'arma, si leggono passandoci sopra.
 
 Sostituisce l'inventario a forme qui sotto, che resta per memoria. Prendere un oggetto non lo mette via da
 solo: si apre la borsa e lo si **trascina dentro col mouse**; dentro la roba cade, rotola e si appoggia

@@ -267,8 +267,6 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
       const role = net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null;
       const g = gearOf(net.lobby.gang, net.selfId);
       const armed = role === 'armato' ? weaponOf(g) : null;
-      const li = (name: string, desc: string, cls = 'tool') =>
-        `<li class="${cls}">${name}<small>${desc}</small></li>`;
       const uses = (t: ToolId) => {
         const left = usesLeft(g, t);
         return left === null ? '' : ` ${left}/${TOOL_USES[t]}`;
@@ -283,13 +281,12 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         slots: toolSlots(g),
         weapon: armed,
         heavy: grab.held ?? null,
+        ammo: armed ? `${WEAPONS[armed].name} · ${keyLabel('Q') ?? 'Q'} · ${guns.text(armed)}` : '',
         notes:
-          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name + uses(t), TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
-          `${armed ? li(`${WEAPONS[armed].name} · ${keyLabel('Q') ?? 'Q'}`, guns.text(armed)) : ''}</ul>` +
+          pantryNotes() +
           (home.length
-            ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name + uses(t)).join(', ')}</p>`
-            : '') +
-          pantryNotes(),
+            ? `<h3>${L('ATTREZZI A CASA', 'TOOLS AT HOME', 'HERRAMIENTAS EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name + uses(t)).join(', ')}</p>`
+            : ''),
         skill: role
           ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${keysText(ROLE_INFO[role].bonus)}</p>`
           : '',
@@ -331,21 +328,24 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     const big = !!h;
     st.carryWalk = lift.held ? 0.85 : big ? (sturdyHands() ? 0.92 : 0.6) : 1;
   };
-  /** nell'inventario: la spesa dello Sputnik coi tasti per consumarla, e cosa fa effetto adesso */
+  /**
+   * nell'inventario: la spesa dello Sputnik coi tasti per consumarla, una riga l'una. Quello che fa effetto adesso ha
+   * accanto quanto dura ancora; cosa fa si legge passandoci sopra
+   */
   const pantryNotes = () => {
     const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
-    const have = GROCERY_IDS.map((id, i) =>
-      mine[id]
-        ? `<li class="tool">${pad.active ? '' : `${i + 1} · `}${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
-        : '',
-    ).join('');
-    const on = perks.notes();
+    const { left, drunk } = perks.notes();
+    const rows = GROCERY_IDS.map((id, i) => {
+      if (!mine[id] && !left[id]) return '';
+      const key = pad.active ? '' : `<kbd>${i + 1}</kbd> `;
+      return `<li data-tip="${GROCERIES[id].desc}"><span>${key}${GROCERIES[id].name} ×${mine[id] ?? 0}</span>${left[id] ? `<em>${left[id]}</em>` : ''}</li>`;
+    }).join('');
     return (
-      (have
-        ? `<h3>${pad.active ? L('LA SPESA · TIENI ▼', 'GROCERIES · HOLD ▼', 'LA COMPRA · MANTÉN ▼') : L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5', 'LA COMPRA · TECLAS 1–5')}</h3><ul>${have}</ul>`
+      (rows
+        ? `<h3>${pad.active ? L('LA SPESA · TIENI ▼', 'GROCERIES · HOLD ▼', 'LA COMPRA · MANTÉN ▼') : L('LA SPESA', 'GROCERIES', 'LA COMPRA')}</h3><ul>${rows}</ul>`
         : '') +
-      (on.length
-        ? `<h3>${L('FA EFFETTO', 'ACTIVE', 'HACIENDO EFECTO')}</h3><p class="home">${on.join('<br>')}</p>`
+      (drunk
+        ? `<ul><li class="heavy"><span>${L('Ubriaco', 'Drunk', 'Borrachera')}</span><em>${drunk}</em></li></ul>`
         : '')
     );
   };

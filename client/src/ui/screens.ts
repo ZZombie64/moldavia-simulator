@@ -510,8 +510,9 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         ? `<p style="text-align:center">${L('Non pagati, erano la parte di chi non è tornato', 'Not paid, they were the share of those who didn’t make it back', 'Sin pagar, eran la parte de los que no han vuelto')}: ${h.unpaid}</p>`
         : '')
     : '';
+  // arresti, funerali e quota prima della roba: in fondo a un bottino lungo non li vedeva nessuno
   $('sum-body').innerHTML =
-    `<table>${rows}${kept}${lost}</table>${heist}${jail}${dead}${tow}${quotaLine(sum)}`;
+    `${heist}${jail}${dead}${tow}${quotaLine(sum)}<table>${rows}${kept}${lost}</table>`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = shareHtml(sum) + total + up;
   $('btn-sum-ok').onclick = onOk;

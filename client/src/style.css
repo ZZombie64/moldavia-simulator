@@ -672,6 +672,10 @@ body:has(.foglio:not(.hidden))
   :is(#heist-goals, #heist-marks, #corner, #crosshair, #prompt, #gun-osd, #skill-osd, #body-osd) {
   visibility: hidden;
 }
+/* gli avvisi («non bastano i soldi») nella metà libera, non sotto al foglio */
+body:has(.foglio:not(.hidden)) #toasts {
+  left: 25%;
+}
 /* con la mappa in mano: come sto e cosa ho in mano si rivede quando la si posa */
 body:has(#map-notes:not(.hidden))
   :is(#heist-goals, #heist-marks, #heist-life, #body-osd, #gun-osd, #skill-osd, #crosshair) {
@@ -2222,7 +2226,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .board .note,
 .foglio,
 #map-notes,
-.inv-col,
+#inv-sheet,
 :is(#tape-ask, #tv-ask),
 .trophy-card {
   position: relative;
@@ -2234,7 +2238,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .board .note::before,
 .foglio::before,
 #map-notes::before,
-.inv-col::before,
+#inv-sheet::before,
 :is(#tape-ask, #tv-ask)::before {
   content: '';
   position: absolute;
@@ -2266,6 +2270,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 
 /* ---- bottoni: un'etichetta di cartone; quello che conta è dipinto di rosso ---- */
 .board .buttons button,
+#quota .pay button,
 #heist-card button,
 :is(#tape-ask, #tv-ask) button {
   min-height: 42px;
@@ -2330,7 +2335,8 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 }
 #lobby-players li {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  /* lo stato largo sempre uguale: se no i ruoli non stanno in colonna */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 9.5ch;
   gap: 10px;
   padding: 5px 2px;
   border-bottom: 2px solid rgb(89 75 57 / 0.35);
@@ -2343,16 +2349,19 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#lobby-players span:last-child {
+  text-align: right;
+}
 #lobby-players .ready {
   color: var(--verde);
 }
 #lobby-players .wait {
   color: var(--rosso);
 }
-/* tante soffiate: la lista scorre con la rotella */
+/* tante soffiate: prende l'altezza che avanza sulla lavagna, poi la lista scorre con la rotella */
 #tips-line {
   box-sizing: border-box;
-  max-height: clamp(150px, 31vh / var(--z), 300px);
+  max-height: clamp(150px, 100vh / var(--z) - 465px, 400px);
   overflow-y: auto;
   scrollbar-color: var(--inchiostro-2) transparent;
 }
@@ -2438,6 +2447,12 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   font: 700 15px/1.2 var(--mano);
   letter-spacing: 0;
   color: var(--penna);
+  /* un nome lungo non esce dal cartoncino */
+  max-width: 100%;
+  padding-bottom: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /* il mio: passato con l'evidenziatore */
 :is(#roles, #heist-roles) button.mine {
@@ -2496,10 +2511,10 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.tips strong {
+:is(.tips, .boda) strong {
   display: inline-block;
 }
-.tips strong::first-letter {
+:is(.tips, .boda) strong::first-letter {
   text-transform: uppercase;
 }
 /* quanto vale sta a destra, in colonna */
@@ -2918,6 +2933,13 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #sum-body p {
   margin: 10px 6px 0;
 }
+/* le notizie stanno sopra alla roba */
+#sum-body p:first-child {
+  margin-top: 0;
+}
+#sum-body p + table {
+  margin-top: 8px;
+}
 .conto .lost {
   color: var(--rosso);
 }
@@ -3135,6 +3157,11 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   letter-spacing: -0.3px;
   line-height: 1.2;
   color: var(--inchiostro-2);
+}
+/* sul cartone e sulla carta da pacchi la matita non si legge */
+:is(#clothes, #arms) .card small {
+  font-weight: 700;
+  color: var(--inchiostro);
 }
 .foglio .card.on {
   background: rgb(242 217 76 / 0.5);
@@ -3491,6 +3518,14 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   font: 700 calc(14px * var(--z)) / 1.25 var(--macchina);
   letter-spacing: -0.3px;
 }
+/* finestra bassa: in una riga sola, se no il foglio sale sulla cassa */
+@media (max-height: 640px) {
+  #paper-map .key {
+    gap: 2px 8px;
+    font-size: 12px;
+    letter-spacing: -0.5px;
+  }
+}
 #paper-map .key li {
   display: flex;
   align-items: center;
@@ -3554,6 +3589,11 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   transform: rotate(-0.6deg);
   pointer-events: none;
 }
+@media (max-height: 640px) {
+  #map-notes {
+    max-height: 84vh;
+  }
+}
 #map-notes h3 {
   margin: 0 0 8px;
   font: 700 20px/1.2 var(--mano);
@@ -3574,9 +3614,11 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #map-notes .tips .house {
   margin-bottom: 4px;
 }
-/* tante soffiate: più strette; se ancora non ci stanno, senza l'elenco della roba */
+/* tante soffiate: più strette, e il foglietto largo fin quasi alla mappa; se ancora non ci stanno, una riga l'una e senza
+   l'elenco della roba */
 #map-notes.many {
-  padding: 14px 14px 6px;
+  width: clamp(32vw / var(--z), (93vw - min(81vh, 60vw) - 24px) / var(--z), 600px);
+  padding: 14px 14px 10px;
   font-size: 13.5px;
 }
 #map-notes.many h3 {
@@ -3598,18 +3640,39 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   font-size: 12px;
   line-height: 1.12;
 }
+#map-notes :is(ul, p) + h3 {
+  margin-top: 8px;
+}
 #map-notes.low .stuff {
   display: none;
+}
+/* accanto a una mappa quadrata in uno schermo 4:3 non c'è posto per la riga sola */
+@media (min-aspect-ratio: 3/2) {
+  #map-notes.low .tips li {
+    margin-bottom: 2px;
+  }
+  #map-notes.low .tips li > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  #map-notes.low .tips .flat {
+    display: contents;
+  }
+  #map-notes.low .tips small {
+    flex: 1 1 100px;
+  }
+  #map-notes.low .tips u {
+    order: 1;
+    margin-left: auto;
+  }
 }
 
 /* ---- le borse (items/inventory.ts) ---- */
 #inv {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 5vh;
   cursor: none;
   font: 700 15px/1.25 var(--macchina);
 }
@@ -3631,7 +3694,9 @@ body.bags
   display: none;
 }
 #inv-panel {
-  max-width: 40vw;
+  position: absolute;
+  left: 2vw;
+  top: 3vh;
   text-align: center;
 }
 /* un pezzo di nastro col pennarello */
@@ -3660,77 +3725,91 @@ body.bags
 }
 #inv .sub {
   margin: 8px 0 0;
-  font: 700 20px/1.2 var(--camera);
+  font: 700 clamp(15px, 2.5vh, 34px) / 1.2 var(--camera);
   text-shadow: var(--bordo);
 }
 #inv .foot {
-  position: absolute;
+  position: fixed;
   left: 0;
-  right: 0;
-  bottom: 14px;
+  right: 27vw;
+  bottom: 1.4vh;
   margin: 0;
   padding: 0 20px;
-  font: 400 clamp(16px, 2.2vh, 30px) / 1.3 var(--camera);
+  font: 400 clamp(13px, 1.9vh, 28px) / 1.2 var(--camera);
   text-shadow: var(--bordo);
   text-wrap: balance;
 }
-.inv-col {
+/* il foglio della roba, a destra: sotto a rumore e vicini, che di notte si devono vedere anche frugando */
+#inv-sheet {
   position: absolute;
-  top: max(8vh, 56px);
-  width: 25vw;
-  max-height: 50vh;
+  right: 1.8vw;
+  top: max(13vh, 112px);
+  bottom: 3vh;
+  width: 24.5vw;
   box-sizing: border-box;
-  padding: 18px 16px 12px;
-  font-size: clamp(13px, 1.15vw, 26px);
-  pointer-events: none;
+  padding: 2.4vh 1.2vw 1vh;
+  overflow: hidden;
+  font-size: clamp(13px, min(1.15vw, 2.05vh), 27px);
+  transform: rotate(0.5deg);
 }
-.inv-col.left {
-  left: 2.5vw;
-  transform: rotate(-0.8deg);
+/* il nastro sta fuori dal foglio, che taglia quello che sporge */
+#inv-sheet::before {
+  top: 0;
 }
-.inv-col.right {
-  right: 2.5vw;
-  /* sotto a rumore e vicini, che di notte si devono vedere anche frugando */
-  top: max(8vh, 116px);
-  max-height: calc(58vh - max(8vh, 116px));
-  transform: rotate(0.7deg);
-}
-.inv-col h3 {
-  margin: 0 0 6px;
-  font: 700 1.2em/1.2 var(--mano);
+#inv-sheet h3 {
+  margin: 0 0 0.3em;
+  font: 700 1.25em/1.2 var(--mano);
   color: var(--rosso);
 }
-.inv-col ul {
+#inv-sheet ul {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 0.7em;
   padding: 0;
 }
-.inv-col li {
+#inv-sheet li {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 5px;
+  padding: 0.12em 0.2em;
 }
-.inv-col li.tool {
-  display: block;
+#inv-sheet li + li {
+  border-top: 1px dotted rgb(42 35 27 / 0.35);
 }
-.inv-col li small {
-  display: block;
-  font-size: max(12px, 0.88em);
-  letter-spacing: -0.3px;
+#inv-sheet li[data-tip]:hover {
+  background: rgb(42 35 27 / 0.14);
 }
-.inv-col :is(small, .none, .home, p) {
+#inv-sheet em {
+  font-style: normal;
+  color: var(--verde);
+}
+#inv-sheet kbd {
+  padding: 0 0.35em;
+  background: var(--inchiostro);
+  color: var(--carta-chiara, #e9dfc2);
+  font: inherit;
+}
+#inv-sheet :is(.none, .home, p) {
   color: var(--inchiostro-2);
 }
-.inv-col p {
-  margin: 0 0 12px;
-  font-size: max(13px, 0.92em);
+#inv-sheet p {
+  margin: 0 0 0.7em;
+  font-size: 0.94em;
   letter-spacing: -0.3px;
 }
-.inv-col .heavy {
+#inv-sheet .heavy,
+#inv-sheet .heavy em {
   color: var(--rosso);
 }
-/* il nastro adesivo sotto ogni borsa: nome e quanto è piena */
+/* gli avvisi: in basso, se no coprono la cintura */
+body.bags #ready-osd {
+  display: none;
+}
+body.bags #toasts {
+  left: 36vw;
+  top: auto;
+  bottom: 6vh;
+}
+/* il nastro adesivo sul davanti di ogni borsa: nome e quanto è piena */
 .inv-label {
   position: absolute;
   left: 0;
@@ -3738,8 +3817,9 @@ body.bags
   padding: 3px 12px 5px;
   background: var(--grana), #d8c691;
   color: var(--inchiostro);
-  font: 700 clamp(12px, 1vw, 24px) / 1.2 var(--mano);
+  font: 700 clamp(12px, min(1.15vw, 2.1vh), 28px) / 1.1 var(--mano);
   white-space: nowrap;
+  text-align: center;
   box-shadow: 2px 2px 0 rgb(0 0 0 / 0.45);
   pointer-events: none;
 }
@@ -3750,6 +3830,10 @@ body.bags
   line-height: 1.05;
   text-align: center;
   white-space: normal;
+}
+/* quello che si trascina cade qui */
+.inv-label.into {
+  background: var(--grana), #f6d84c;
 }
 .inv-label.empty {
   background: rgb(150 135 95 / 0.75);
@@ -3775,9 +3859,12 @@ body.bags
   display: none;
   padding: 4px 10px 5px;
   background: var(--osd-fondo);
-  font: 700 16px/1.2 var(--camera);
+  font: 700 clamp(15px, 2.2vh, 30px) / 1.2 var(--camera);
   text-shadow: 0.1em 0.1em 0 #000;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 34vw;
+  text-align: center;
+  text-wrap: balance;
   pointer-events: none;
 }
 .inv-tip.out {
@@ -3839,10 +3926,6 @@ body.bags
   .foglio {
     max-height: calc(100vh - 24px);
     padding: 16px 18px 10px;
-  }
-  #inv .foot {
-    bottom: 8px;
-    font-size: 14px;
   }
 }
 

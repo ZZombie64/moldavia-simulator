@@ -187,15 +187,14 @@ function createPerks() {
       if (what === 'biscotti') playClip(cookies, pos);
     },
 
-    /** le righe per l'inventario: cosa fa effetto adesso e per quanto */
+    /** per l'inventario: quanto dura ancora quello che fa effetto adesso */
     notes() {
-      const on: string[] = [];
-      if (fast > 0) on.push(`${GROCERIES.alette.name} · ${mmss(fast)}`);
-      if (pick > 0) on.push(`${GROCERIES.acquamelone.name} · ${mmss(pick)}`);
-      if (disarm > 0) on.push(`${GROCERIES.biscotti.name} · ${mmss(disarm)}`);
-      if (fresh > 0) on.push(`${GROCERIES.acqua.name} · ${mmss(fresh)}`);
-      if (drunk > 0) on.push(`${L('Ubriaco', 'Drunk', 'Borrachera')} · ${mmss(drunk)}`);
-      return on;
+      const left: Partial<Record<GroceryId, string>> = {};
+      if (fast > 0) left.alette = mmss(fast);
+      if (pick > 0) left.acquamelone = mmss(pick);
+      if (disarm > 0) left.biscotti = mmss(disarm);
+      if (fresh > 0) left.acqua = mmss(fresh);
+      return { left, drunk: drunk > 0 ? mmss(drunk) : '' };
     },
 
     /** il giocatore nuovo (a ogni giorno e a ogni notte) */
