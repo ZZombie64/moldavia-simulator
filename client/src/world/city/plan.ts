@@ -287,6 +287,17 @@ export const buildingNumber = (bi: number) => NUMBERS.get(bi) ?? EXTRA_NUMBERS.g
 /** il numero dipinto sulla porta: due per piano, a partire dal piano terra */
 export const doorNumber = (floor: number, side: number) => floor * 2 + (side < 0 ? 1 : 2);
 
+/** i vetri dipinti sulle facciate, per palazzo: li segna chi li costruisce (building.ts), ci si affaccia npc/wakers.ts */
+export interface Pane {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  nz: number;
+  floor: number;
+}
+export const PANES = new Map<number, Pane[]>();
+
 /** Facce del palazzo: normale e lunghezza del lato. */
 export function faces(b: Building) {
   return [

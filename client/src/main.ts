@@ -858,6 +858,7 @@ async function main() {
             color: p.role ? ROLE_COLOR[p.role] : [0.5, 0.5, 0.5],
           })),
           cops: [],
+          lost: [],
           tips: boardTips,
         },
         t,

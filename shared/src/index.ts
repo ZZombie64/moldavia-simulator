@@ -33,6 +33,7 @@ import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
 import type { DevAct } from './dev';
 export * from './bridge';
+export * from './blocks';
 export * from './shifts';
 export * from './heist';
 export * from './extras';
@@ -248,9 +249,31 @@ export function youtubeId(text: string): string | null {
   return m ? m[1]! : null;
 }
 
-/** Allarme del vicinato (0-100): sopra SHOUT qualcuno si sveglia, sopra CALL chiama la milizia. */
+/** Allarme di un palazzo (0-100): sopra SHOUT qualcuno si sveglia, sopra CALL va al telefono. */
 export const ALARM_SHOUT = 30;
 export const ALARM_CALL = 60;
+/**
+ * Chi va al telefono ci mette `ms`. Se intanto il palazzo sente meno di `quiet` mette giù e la barra torna a `calm`; la
+ * seconda volta ha il sonno più leggero (`again`). Un palazzo chiama al massimo `each` volte a notte, in tutto `night`, e
+ * fra una chiamata e l'altra passano `gap` ms. Chi se lo ricorda dalla notte prima sente `hot` volte di più
+ */
+export const NEIGHBOUR = {
+  ms: 8000,
+  quiet: 4,
+  again: 1.5,
+  calm: 36,
+  each: 2,
+  night: 4,
+  gap: 20_000,
+  hot: 1.25,
+};
+/** quanto sono svegli in un palazzo: la barra, dov'è stato l'ultimo rumore, e chi è al telefono (ms che mancano) */
+export interface BlockAlarm {
+  b: number;
+  n: number;
+  at: Vec3;
+  phone?: number;
+}
 /**
  * Dopo uno sparo, per questi ms il resto del baccano (l'eco, chi si sveglia, chi è colpito) non conta: ogni
  * colpo alza la barra solo del suo (WEAPONS.alarm). Con la barra bassa un colpo da solo non chiama nessuno.
@@ -930,6 +953,10 @@ export interface NpcState {
   bar?: number;
   /** chi sta inseguendo (id del giocatore): così ognuno sa se ce l'hanno con lui */
   prey?: string;
+  /** ha intravisto qualcuno, ma non sa ancora chi è: quanto manca a riconoscerlo (0..1) */
+  doubt?: { id: string; n: number };
+  /** dove vi ha visti l'ultima volta (x, z), finché vi cerca lì attorno */
+  spot?: [number, number];
 }
 
 export type ClientMessage =
@@ -1209,7 +1236,8 @@ export type ServerMessage =
       t: 'snapshot';
       players: PlayerState[];
       npcs: NpcState[];
-      alarm: number;
+      /** i palazzi dove qualcuno ha sentito qualcosa (server/src/room/alarm.ts) */
+      alarm: BlockAlarm[];
       car: CarState;
       moped: MopedState;
       /** la moto col sidecar di stanotte (se c'è) */

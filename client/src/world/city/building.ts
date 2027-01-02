@@ -12,7 +12,7 @@ import type { ApartmentInfo } from '../apartments/apartment';
 import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, type BuildContext } from '../context';
 import { Skin, blur, cuts, onWall, shade as darker, type Hole } from '../grime';
-import { HALF, buildingNumber, entrances, faces, type Building } from './plan';
+import { HALF, PANES, buildingNumber, entrances, faces, type Building } from './plan';
 import { wearFront, wearRoof, type FrontWear } from './facciata';
 import { buildGallery } from './ballatoio';
 import { EMBLEM_HALF, baseBalcony, baseTv, baseWindow, buildBaseBuilding, dressBase } from './base';
@@ -537,6 +537,12 @@ export function buildBuilding(
           if (flag) baseBalcony(inner, spot, fl, c, h, lit);
         } else if (!emblem) {
           ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+          // col ballatoio o girato di sbieco no: lì i conti del muro sono altri
+          if (!lit && hatch === null && (b.x || b.z)) {
+            const panes = PANES.get(bi) ?? [];
+            PANES.set(bi, panes);
+            panes.push({ ...spot, y: fl * FLOOR_H + 1.5, floor: fl });
+          }
           if (hatch !== null && longSide)
             windows.push({
               floor: fl,

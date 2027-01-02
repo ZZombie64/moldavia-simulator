@@ -22,18 +22,20 @@ import {
 const lootSeedFor = (gang: GangState) => gangSeed(CITY_SEED, gang);
 
 /** la legenda: solo quello che adesso c'è sulla carta; il resto ha il nome scritto accanto */
-const keyHtml = (has: { mates: boolean; radio: boolean; tips: boolean }) =>
+const keyHtml = (has: { mates: boolean; radio: boolean; tips: boolean; lost: boolean }) =>
   [
     ['you', L('tu', 'you', 'tú'), true],
     ['mate', L('compagni', 'mates', 'tu banda'), has.mates],
     ['car', L('macchina', 'car', 'coche'), true],
     ['cop', L('milizia', 'police', 'milicia'), has.radio],
+    ['lost', L('vi cercano qui', 'they’re looking here', 'os buscan aquí'), has.lost],
     ['open', L('stanotte si entra', 'open tonight', 'abierto esta noche'), true],
     ['tip', L('soffiata', 'tip', 'chivatazo'), has.tips],
   ]
     .filter(([, , on]) => on)
     .map(
-      ([c, s]) => `<li><i class="${c}">${{ tip: 'A', cop: '★' }[c as string] ?? ''}</i>${s}</li>`,
+      ([c, s]) =>
+        `<li><i class="${c}">${{ tip: 'A', cop: '★', lost: '?' }[c as string] ?? ''}</i>${s}</li>`,
     )
     .join('');
 
@@ -143,6 +145,7 @@ export function createPaperMap({
       const html = keyHtml({
         mates: !!m.mates.length,
         radio: m.radio,
+        lost: !!m.lost.length,
         tips: !!(tips.length || shifts.length),
       });
       if (html !== keyed) key.innerHTML = keyed = html;

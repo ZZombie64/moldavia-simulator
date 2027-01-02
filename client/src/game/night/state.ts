@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { PlayerState } from '@game/shared';
+import type { BlockAlarm, PlayerState } from '@game/shared';
 import type { Ragdoll } from '../../characters/ragdoll';
 import type { Sidecar } from '../../vehicles/sidecar';
 import type { ApartmentInfo } from '../../world/apartments/apartment';
@@ -12,7 +12,8 @@ export const DOWN_TIME = 3;
 export class NightState {
   /** tutti i giocatori dall'ultimo snapshot (io compreso) */
   others: PlayerState[] = [];
-  alarm = 0;
+  /** i palazzi svegli, dall'ultimo snapshot */
+  blocks: BlockAlarm[] = [];
   /** fino a quando lampeggia la cornetta dopo che qualcuno ha chiamato */
   calledUntil = 0;
 

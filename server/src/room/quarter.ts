@@ -98,10 +98,9 @@ export class Quarter {
     // grida «ladri!»: la casa si sveglia (il padre per primo, gli altri lo seguono a catena)
     if (residentRoll(this.room.world.lootSeed, apt))
       this.room.residents.setLevel(apt, 2, userId, c.state.pos, true);
-    this.room.alarm.raise(15);
+    this.room.alarm.raise(15, c.state.pos);
     this.room.alarm.blame(userId, 'sveglia', BLAME_MIN, 'nonno');
-    this.room.alarm.lastNoise = c.state.pos;
-    this.room.alarm.lastShout = Date.now();
+    this.room.alarm.shouted(c.state.pos);
     this.room.broadcast({ t: 'shout', pos: c.state.pos });
   }
 
@@ -142,7 +141,7 @@ export class Quarter {
     this.partySeenAt = now;
     this.room.broadcast({ t: 'partyCaos', by: userId, at, ...(panic ? { panic } : {}) });
     alarm.lastNoise = at;
-    if (first) alarm.blame(userId, 'festa', Math.max(BLAME_MIN, alarm.raise(PARTY_RAISE)));
+    if (first) alarm.blame(userId, 'festa', Math.max(BLAME_MIN, alarm.raise(PARTY_RAISE, at)));
     const call = now + (panic ? PARTY_PANIC_CALL_MS : PARTY_CALL_MS);
     this.partyCall = this.partyCall ? Math.min(this.partyCall, call) : call;
   }
@@ -181,8 +180,7 @@ export class Quarter {
       k.acc += dt;
       if (k.acc < 0.5) continue;
       k.acc -= 0.5;
-      if (CRY_NOISE / 2 > ALARM_DEAF) this.room.alarm.raise(CRY_NOISE / 2 - ALARM_DEAF);
-      this.room.alarm.lastNoise = k.pos;
+      this.room.alarm.raise(CRY_NOISE / 2 - ALARM_DEAF, k.pos);
       if (this.room.clients.has(k.by)) this.room.residents.disturb(k.by, k.apt, CRY_WAKE / 2);
     }
   }

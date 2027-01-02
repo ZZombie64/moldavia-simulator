@@ -63,6 +63,7 @@ export function createPace(n: NightParts) {
           })),
         cops: hears ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
         radio: hears,
+        lost: militia.lastSpots(),
         car: { x: car.position.x, z: car.position.z, yaw: car.yaw },
       },
       t,

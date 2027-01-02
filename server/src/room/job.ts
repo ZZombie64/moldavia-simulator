@@ -210,7 +210,7 @@ export class BankJob {
         police: (pos) => this.room.alarm.police(pos),
         cutter: (id) => gearOf(this.room.gang, id).equip.includes('pinze'),
         wail: (by) => {
-          this.room.alarm.add(30);
+          this.room.alarm.add(30, this.room.clients.get(by)?.state.pos);
           this.room.alarm.blame(by, 'antifurto', 30);
         },
       },

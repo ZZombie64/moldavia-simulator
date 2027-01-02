@@ -283,8 +283,7 @@ export class Bodies {
         const at = this.room.world.bodies[key]?.pos;
         this.set(key, null, '');
         if (key.startsWith('cane:')) {
-          this.room.alarm.raise(TRAP_LOUD.cane * 0.5);
-          if (at) this.room.alarm.lastNoise = at;
+          this.room.alarm.raise(TRAP_LOUD.cane * 0.5, at);
         }
       }
     // un compagno non si tiene in braccio per sempre

@@ -159,6 +159,8 @@ export class Dawn {
       const hot: Record<string, number> = {};
       for (const [b, n] of Object.entries(this.room.gang.hot ?? {})) if (n > 1) hot[b] = n - 1;
       for (const d of this.room.world.openDoors) if (APT_ID.test(d)) hot[buildingOf(d)] = 2;
+      // e quelli che hanno chiamato la milizia
+      for (const b of this.room.alarm.callers()) hot[b] = 2;
       this.room.gang.hot = hot;
       // i sigilli: prima cala chi c'era, poi si aggiungono le case coi morti di stanotte (tre notti piene)
       const sealed: Record<string, number> = {};

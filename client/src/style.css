@@ -3571,6 +3571,16 @@ body:is(.bags, :has(#map-notes:not(.hidden))) .trophy-card {
   line-height: 1.25;
   text-align: center;
 }
+#paper-map .key .lost {
+  width: 1.25em;
+  height: 1.25em;
+  border: 2px dashed #b3261a;
+  border-radius: 50%;
+  background: none;
+  color: #b3261a;
+  line-height: 1;
+  text-align: center;
+}
 #paper-map .key .car {
   width: 0.8em;
   border-radius: 4px;

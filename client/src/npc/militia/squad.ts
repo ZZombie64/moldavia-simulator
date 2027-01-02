@@ -93,6 +93,8 @@ export function createSquad(d: MilitiaDeps) {
       hp: raid() ? STREET_HP : 2,
       out: false,
       earT: 0,
+      doubt: null,
+      lastSeen: null,
       climb: null,
     };
     if (mode === 'down') collider.setEnabled(false);

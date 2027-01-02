@@ -83,7 +83,7 @@ function person(kind: Kind, rnd: () => number, seatY?: number) {
   return m.group;
 }
 /** con le gambe e le braccia che si muovono (tags), per chi cammina */
-function personRig(kind: Kind, rnd: () => number, seatY?: number) {
+export function personRig(kind: Kind, rnd: () => number, seatY?: number) {
   return assetMesh('persona', { variant: kind, rnd, n: seatY ?? -1 });
 }
 

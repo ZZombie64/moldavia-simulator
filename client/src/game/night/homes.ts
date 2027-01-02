@@ -41,6 +41,7 @@ import { flatCommute, villaCommute } from '../../npc/commute';
 import { createResidents } from '../../npc/residents';
 import { depotItems } from '../../world/garage/depot';
 import { createShiftSigns } from '../../npc/shiftSigns';
+import { createWakers } from '../../npc/wakers';
 import { toast } from '../../ui/screens';
 import { createGangMoto } from '../../vehicles/gangMoto';
 import { createGangVan } from '../../vehicles/gangVan';
@@ -133,6 +134,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     residents,
     city.heightAt,
   );
+  const wakers = createWakers(d.scene);
   if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
   const traps = createTraps(
     d.scene,
@@ -442,6 +444,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     sightBlocked,
     residents,
     signs,
+    wakers,
     traps,
     secrets,
     drawers,

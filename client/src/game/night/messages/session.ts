@@ -111,7 +111,7 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
       office.apply(msg.office);
       bank.snapshot(msg.bank);
       lift.applySnapshot(msg.players);
-      st.alarm = msg.alarm;
+      st.blocks = msg.alarm;
     },
     heistSetup(msg) {
       toast(

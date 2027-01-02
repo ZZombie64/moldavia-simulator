@@ -62,7 +62,7 @@ export const PLAN_EVERY = 0.35;
 export function createPursuers(d: MilitiaDeps, squad: Squad, eyes: Eyes) {
   const { crewSims, alight, rideOf, velOf, st, crews, raid, trail, caught, removeSim, sims } =
     squad;
-  const { lookFor } = eyes;
+  const { recognise } = eyes;
   const { nav } = d;
 
   /** quanto può metterci ad arrivare in `goal` */
@@ -283,13 +283,15 @@ export function createPursuers(d: MilitiaDeps, squad: Squad, eyes: Eyes) {
     // tutte e due le gomme a terra: si scende
     if (c.flats >= FLAT.stop) return unload(c, 'chase', dv.goal);
     dv.t += dt;
-    let seen: ReturnType<typeof lookFor> = null;
+    let seen: ReturnType<typeof recognise> = null;
     for (const s of aboard) {
       s.pos.copy(c.pos);
       s.yaw = c.yaw;
-      seen ??= lookFor(s);
+      const r = recognise(s, dt);
+      seen ??= r;
     }
     if (seen) {
+      for (const s of aboard) s.doubt = null;
       const r = rideOf(seen.id);
       if (dv.why !== 'chase') sfx.whistle([c.pos.x, c.pos.y + 1.6, c.pos.z]);
       const at = r ? r.pos : new THREE.Vector3(...seen.pos);

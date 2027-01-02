@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { PlayerState } from '@game/shared';
-import { CAR_SIGHT, type MilitiaDeps, type Sim, crewOf } from './kit';
+import { DARK, LIGHTS_OFF, LIT, takes, wonder } from './doubt';
+import { CAR_SIGHT, type MilitiaDeps, type Ride, type Sim, crewOf } from './kit';
 import type { Patrols } from './patrols';
 import type { Squad } from './squad';
 
@@ -25,6 +26,13 @@ export const STAIR_EAR = 2.3 * 2.8;
 /** chi è visto entrare nell'armadio: per quanto se lo ricordano (s) */
 export const HIDE_MEMORY = 45;
 
+/** chi intravede, a che punto della vista (1: al limite), e su quale mezzo */
+interface Glimpse {
+  p: PlayerState & { self?: boolean };
+  k: number;
+  ride?: Ride['key'];
+}
+
 /** Cosa vedono e sentono: linea di vista, chi si nasconde sotto i loro occhi, i passi per le scale. */
 export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
   const { caught, rideOf, sims, st, tracks } = squad;
@@ -41,10 +49,10 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
    * Di notte si vede poco: chi tiene la torcia accesa si fa vedere da più lontano, chi va
    * accovacciato da meno; dentro il fascio della torcia dell'agente si vede meglio.
    */
-  function lookFor(s: Sim): (PlayerState & { self?: boolean }) | null {
+  function glimpse(s: Sim, only?: string | null): Glimpse | null {
     const eye = s.pos.clone().setY(s.pos.y + (s.seat !== null ? 1.4 : 1.6));
     const fwd = new THREE.Vector3(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
-    let best: (PlayerState & { self?: boolean }) | null = null;
+    let best: Glimpse | null = null;
     let bd = Infinity;
     const own = cars.get(crewOf(s.id))?.solid.body.handle;
     const shield = d.seeThrough();
@@ -52,6 +60,7 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
     const skip = (c: RAPIER.Collider) =>
       c.handle === shield || (own !== undefined && c.parent()?.handle === own);
     for (const p of d.players()) {
+      if (only && p.id !== only) continue;
       if (p.arrested || caught.has(p.id) || p.hidden || p.pos[1] < -50) continue;
       const gc = rideOf(p.id);
       const inCar = !!gc;
@@ -71,7 +80,10 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
       // fermi in un angolo, dopo averli persi: passano vicino e non vi notano
       if (gc && Math.abs(gc.speed) < 1 && (s.crew.drive?.quarry?.lost ?? 9) > 1.5)
         sight *= STILL_SIGHT;
+      // a fari spenti si sparisce molto prima
+      if (gc?.dark) sight *= sight === CHASE_SIGHT ? LIGHTS_OFF.chase : LIGHTS_OFF.look;
       if (!inCar) {
+        if (!p.torch) sight *= shade(p);
         if (p.torch) sight *= 1.4;
         if (p.crouch) sight *= 0.6;
         if (facing > BEAM_COS) sight *= 1.25;
@@ -82,10 +94,64 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
       if (phys.blocked(eye, head, 0.5, s.collider, inCar ? skipBoth : skip)) continue;
       if (dist < bd) {
         bd = dist;
-        best = p;
+        best = { p, k: dist / sight, ride: gc?.key };
       }
     }
     return best;
+  }
+  const lookFor = (s: Sim) => glimpse(s)?.p ?? null;
+
+  /** sotto un lampione o al buio (fuori; in casa è uguale dappertutto). Si rifà qualche volta al secondo */
+  const shades = new Map<string, { k: number; at: number }>();
+  function shade(p: PlayerState) {
+    const was = shades.get(p.id);
+    if (was && st.clock - was.at < 0.25) return was.k;
+    const [x, y, z] = p.pos;
+    const lamps = d.lamps?.();
+    let k = 1;
+    if (lamps && nav.outdoor(new THREE.Vector3(x, y, z)))
+      k = lamps.some((l) => l.pos.y > y + 1 && Math.hypot(l.pos.x - x, l.pos.z - z) < l.range * 0.4)
+        ? LIT
+        : DARK;
+    shades.set(p.id, { k, at: st.clock });
+    return k;
+  }
+
+  /**
+   * Quello che intravede, e se l'ha riconosciuto: solo allora lo rende. Chi lo stava già inseguendo lo riconosce subito.
+   * In macchina cercano il mezzo che hanno visto: chi è sceso di nascosto, o ne ha preso un altro, all'inizio è uno
+   * qualsiasi [Phil, 2 gennaio]. Nella fuga dalla banca non ci pensano su: sparano
+   */
+  function recognise(s: Sim, dt: number) {
+    const g = glimpse(s);
+    const q = s.seat !== null ? s.crew.drive?.quarry : null;
+    const sure = ({ p, ride }: Glimpse) => {
+      if (d.raid?.()) return true;
+      if (!q) return s.chasing === p.id;
+      return (ride ?? p.id) === q.key || (q.lost < 1.5 && s.chasing === p.id);
+    };
+    if (g && sure(g)) {
+      s.doubt = null;
+      return g.p;
+    }
+    const [x, y, z] = g?.p.pos ?? [0, 0, 0];
+    s.doubt = wonder(
+      s.doubt,
+      dt,
+      g && {
+        id: g.p.id,
+        at: { x, y, z },
+        takes: takes(g.k, s.mode === 'search' || s.mode === 'chase', !!q),
+      },
+    );
+    if (!g) return null;
+    // intanto non perde di vista quello che insegue: uno più vicino non basta a distrarlo
+    if (!s.doubt || s.doubt.n < 1) {
+      const prey = s.chasing && s.chasing !== g.p.id ? glimpse(s, s.chasing) : null;
+      return prey && sure(prey) ? prey.p : null;
+    }
+    s.doubt = null;
+    return g.p;
   }
 
   /**
@@ -120,7 +186,7 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
     );
   }
 
-  return { noteHiding, lookFor, sawHide, hearsSteps };
+  return { noteHiding, lookFor, recognise, sawHide, hearsSteps };
 }
 
 export type Eyes = ReturnType<typeof createEyes>;

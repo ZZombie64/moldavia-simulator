@@ -1,8 +1,14 @@
 import { type NpcState, tl } from '@game/shared';
 
 /** cosa gridano: quando vedono qualcuno, quando lo perdono, appena arrivati, a terra, al collega */
-export const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = tl(
+export const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner' | 'doubt', string[]>> = tl(
   {
+    doubt: [
+      'Chi è là?',
+      'Ehi, tu! Vieni alla luce.',
+      'C’è qualcuno?',
+      'Ho visto muoversi qualcosa.',
+    ],
     chase: [
       'Stoj! Milizia!',
       'Fermo! Mani in alto!',
@@ -19,6 +25,12 @@ export const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string
     leave: ['Niente. Torniamo in macchina.', 'Qui non c’è nessuno. Andiamo.'],
   },
   {
+    doubt: [
+      'Who’s there?',
+      'Hey, you! Step into the light.',
+      'Anybody there?',
+      'I saw something move.',
+    ],
     chase: [
       'Stoj! Police!',
       'Freeze! Hands up!',
@@ -35,6 +47,12 @@ export const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string
     leave: ['Nothing. Back to the car.', 'Nobody here. Let’s go.'],
   },
   {
+    doubt: [
+      '¿Quién anda ahí?',
+      '¡Eh, tú! Ven a la luz.',
+      '¿Hay alguien?',
+      'He visto moverse algo.',
+    ],
     chase: [
       '¡Stoj! ¡Milicia!',
       '¡Quieto! ¡Manos arriba!',

@@ -115,7 +115,7 @@ export class Guns {
     // col silenziatore fatto in casa di Prigozhin, il 20% in meno (Phil, 16 dicembre)
     const loud = w.alarm * gunLoud(gearOf(this.room.gang, userId));
     // i piombini fanno solo «pof»: niente eco dello sparo e niente «X ha sparato» (Davide, 16 dicembre)
-    if (weapon === 'piombini') this.room.alarm.add(loud);
+    if (weapon === 'piombini') this.room.alarm.add(loud, from);
     else {
       this.room.alarm.gunshot(from, loud);
       this.room.alarm.blame(userId, 'sparo', Math.max(BLAME_MIN, loud));
