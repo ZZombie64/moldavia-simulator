@@ -67,7 +67,7 @@ export function createMilitia(d: MilitiaDeps) {
     alight,
   } = squad;
   const patrols = createPatrols(d, squad);
-  const { removeCar, placeCar, lights, cars, rollCars, flash, tyres } = patrols;
+  const { removeCar, placeCar, feel, skid, lights, cars, rollCars, flash, tyres } = patrols;
   const puppets = createPuppets(d, squad, patrols);
   const { visual, visuals, dropVisual, animate, officers } = puppets;
   const eyes = createEyes(d, squad, patrols);
@@ -174,6 +174,8 @@ export function createMilitia(d: MilitiaDeps) {
           drive: null,
           gone: !n.car,
           flats: 0,
+          skid: { x: 0, z: 0, spin: 0 },
+          dents: 0,
           deadT: 0,
         };
         crews.set(cid, c);
@@ -240,6 +242,8 @@ export function createMilitia(d: MilitiaDeps) {
               drive: null,
               gone: false,
               flats: 0,
+              skid: { x: 0, z: 0, spin: 0 },
+              dents: 0,
               deadT: 0,
             };
             crews.set(id, c);
@@ -306,11 +310,13 @@ export function createMilitia(d: MilitiaDeps) {
           adopt(inherited);
           inherited = [];
         }
+        feel(crews.values());
         follow(dt);
         stepPlans(dt);
         for (const c of [...crews.values()]) stepCrew(c, dt);
         stepQuarries(dt);
         spreadCars();
+        skid(crews.values(), dt);
         stepBar(dt);
         noteHiding();
         for (const s of [...sims.values()]) stepSim(s, dt);
@@ -396,13 +402,14 @@ export function createMilitia(d: MilitiaDeps) {
       const h = c.parent()?.handle;
       return (
         [...sims.values()].some((o) => o.collider.handle === c.handle) ||
-        [...cars.values()].some((o) => o.body.handle === h)
+        [...cars.values()].some((o) => o.solid.body.handle === h)
       );
     },
     /** il corpo della sua volante: non lo ripara dai propri colpi */
-    bodyOf: (id: string) => cars.get(crewOf(id))?.body.handle,
+    bodyOf: (id: string) => cars.get(crewOf(id))?.solid.body.handle,
     /** per i test da console */
-    crews: () => [...crews.values()].map((c) => ({ id: c.id, flats: c.flats, gone: c.gone })),
+    crews: () =>
+      [...crews.values()].map((c) => ({ id: c.id, flats: c.flats, dents: c.dents, gone: c.gone })),
     /** gli agenti in piedi, per vedere chi viene investito o centrato dalla roba */
     targets() {
       return [...visuals.entries()]

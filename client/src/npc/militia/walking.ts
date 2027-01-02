@@ -116,7 +116,7 @@ export function createWalkers(
     for (const o of sims.values()) if (o.collider.handle === c.handle) return false;
     const parent = c.parent()?.handle;
     if (parent !== undefined)
-      for (const car of cars.values()) if (car.body.handle === parent) return false;
+      for (const car of cars.values()) if (car.solid.body.handle === parent) return false;
     return true;
   };
 

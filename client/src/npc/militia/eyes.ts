@@ -46,7 +46,7 @@ export function createEyes(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
     const fwd = new THREE.Vector3(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
     let best: (PlayerState & { self?: boolean }) | null = null;
     let bd = Infinity;
-    const own = cars.get(crewOf(s.id))?.body.handle;
+    const own = cars.get(crewOf(s.id))?.solid.body.handle;
     const shield = d.seeThrough();
     // né la propria macchina né la roba che uno si trascina davanti fanno da riparo
     const skip = (c: RAPIER.Collider) =>

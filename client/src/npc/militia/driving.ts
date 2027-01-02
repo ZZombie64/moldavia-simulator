@@ -175,6 +175,17 @@ export function createPursuers(d: MilitiaDeps, squad: Squad, eyes: Eyes) {
     for (const o of crews.values())
       if (o !== c && !o.gone && o.pos.distanceTo(c.pos) < 30)
         out.push({ x: o.pos.x, z: o.pos.z, vx: 0, vz: 0, r: 1.2 });
+    // i mezzi della banda lasciati lì, vuoti: non si spostano
+    for (const r of d.rides())
+      if (!r.occupants.length && Math.hypot(r.pos.x - c.pos.x, r.pos.z - c.pos.z) < 40)
+        out.push({
+          x: r.pos.x,
+          z: r.pos.z,
+          vx: 0,
+          vz: 0,
+          r: r.key === 'auto' || r.key === 'furgone' ? 1.7 : 0.6,
+          hard: true,
+        });
     return out;
   }
 

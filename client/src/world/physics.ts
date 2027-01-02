@@ -25,6 +25,20 @@ export async function createPhysics() {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
 
+  // chi tocca solo certi corpi (le volanti, npc/militia/carBody.ts): Rapier lo chiede per ogni coppia, e lo fa solo se gli
+  // si dà anche la coda degli eventi
+  const picky = new Map<number, (body: number) => boolean>();
+  const queue = new RAPIER.EventQueue(true);
+  const hooks: RAPIER.PhysicsHooks = {
+    filterContactPair(c1, c2, b1, b2) {
+      const ok = (picky.get(c1)?.(b2) ?? true) && (picky.get(c2)?.(b1) ?? true);
+      return ok ? RAPIER.SolverFlags.COMPUTE_IMPULSE : null;
+    },
+    filterIntersectionPair: () => true,
+  };
+  const step = world.step.bind(world);
+  world.step = () => (picky.size ? step(queue, hooks) : step());
+
   /** le scatole che non si toccheranno più, da raccogliere con settle */
   let loose: RAPIER.Collider[] = [];
   const box = (...[cx, cy, cz, hx, hy, hz, rot]: BoxArgs) => {
@@ -53,6 +67,12 @@ export async function createPhysics() {
     /** come box, per muri e mobili che restano lì per sempre */
     still(...a: BoxArgs) {
       loose.push(box(...a));
+    },
+    /** questo collider tocca solo i corpi che passano `ok` (handle del corpo: i muri non ne hanno); null: via la regola */
+    only(c: RAPIER.Collider, ok: ((body: number) => boolean) | null) {
+      if (ok) picky.set(c.handle, ok);
+      else picky.delete(c.handle);
+      c.setActiveHooks(ok ? RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS : 0);
     },
     /**
      * Finita di costruire la città: le scatole di `still` si raccolgono in poche forme composte, una per riquadro.

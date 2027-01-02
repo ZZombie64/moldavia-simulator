@@ -10,6 +10,7 @@ import type { Nav } from '../../world/nav';
 import { naviRoads } from '../../world/navi/layout';
 import type { Physics } from '../../world/physics';
 import type { Driver, Prey } from '../pursuit';
+import type { Skid } from './carBody';
 
 // Quello che tutti i pezzi della milizia hanno in comune: misure, tipi, e da che parte si entra e si esce dal quartiere.
 
@@ -33,6 +34,9 @@ export const RAID = { max: 24, delay: 1500, hunt: 40, stand: 10, around: 18 };
 
 /** gomme bucate: con una va piano, con due si ferma */
 export const FLAT = { slow: 7, stop: 2 };
+
+/** quante botte regge una volante prima di fermarsi: conta quello che passa `soft`, sommato (m/s) */
+export const DENTS = { soft: 3, stop: 20 };
 
 /** la gomma di una volante, fra i colpi: l'id dell'equipaggio e questo */
 export const TYRE = '#gomma';
@@ -84,6 +88,9 @@ export interface Crew {
   gone: boolean;
   /** gomme bucate */
   flats: number;
+  /** la sbandata di una botta, e quanto è ammaccata (somma delle botte forti, m/s) */
+  skid: Skid;
+  dents: number;
   /** da quanto sono tutti fuori combattimento */
   deadT: number;
 }
