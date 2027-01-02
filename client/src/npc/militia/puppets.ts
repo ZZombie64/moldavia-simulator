@@ -50,6 +50,8 @@ export function createPuppets(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
         wobble: createWobble(rig.tags),
         mode: 'arrive',
         said: null,
+        doubt: null,
+        spot: null,
         sayT: 0,
         radioIn: 2 + Math.random() * 8,
         rag: null,
@@ -96,6 +98,11 @@ export function createPuppets(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
     for (const [id, v] of visuals) {
       // le battute: a ogni cambio di stato (su tutti i client, dallo stato che vedono)
       v.sayT -= dt;
+      // «Chi è là?»: appena comincia a guardare, non a ogni ombra
+      if (v.doubt && v.doubt.n > 0.1 && v.seat === null && v.sayT <= 0) {
+        d.say(pickLine('doubt'), v.obj.position);
+        v.sayT = 6;
+      }
       if (v.mode !== v.said && !(v.seat !== null && v.mode !== 'chase')) {
         const key = v.mode === 'search' && v.said === 'chase' ? 'lost' : v.mode;
         const crew = id.endsWith(PARTNER) ? 'partner' : 'lead';

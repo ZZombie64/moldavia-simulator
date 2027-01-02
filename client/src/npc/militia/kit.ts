@@ -10,6 +10,8 @@ import type { Nav } from '../../world/nav';
 import { naviRoads } from '../../world/navi/layout';
 import type { Physics } from '../../world/physics';
 import type { Driver, Prey } from '../pursuit';
+import type { Skid } from './carBody';
+import type { Doubt } from './doubt';
 
 // Quello che tutti i pezzi della milizia hanno in comune: misure, tipi, e da che parte si entra e si esce dal quartiere.
 
@@ -33,6 +35,9 @@ export const RAID = { max: 24, delay: 1500, hunt: 40, stand: 10, around: 18 };
 
 /** gomme bucate: con una va piano, con due si ferma */
 export const FLAT = { slow: 7, stop: 2 };
+
+/** quante botte regge una volante prima di fermarsi: conta quello che passa `soft`, sommato (m/s) */
+export const DENTS = { soft: 3, stop: 20 };
 
 /** la gomma di una volante, fra i colpi: l'id dell'equipaggio e questo */
 export const TYRE = '#gomma';
@@ -84,6 +89,9 @@ export interface Crew {
   gone: boolean;
   /** gomme bucate */
   flats: number;
+  /** la sbandata di una botta, e quanto è ammaccata (somma delle botte forti, m/s) */
+  skid: Skid;
+  dents: number;
   /** da quanto sono tutti fuori combattimento */
   deadT: number;
 }
@@ -121,6 +129,10 @@ export interface Sim {
   push?: THREE.Vector3;
   /** fra quanto può sentire di nuovo qualcuno che corre */
   earT: number;
+  /** ha intravisto qualcuno (doubt.ts) */
+  doubt: Doubt | null;
+  /** dove ha perso chi inseguiva */
+  lastSeen: THREE.Vector3 | null;
   /** sta scendendo o salendo i pioli della botola: dove arriva */
   climb: THREE.Vector3 | null;
 }
@@ -146,6 +158,8 @@ export interface Visual {
   bar: number;
   /** chi insegue */
   prey: string | null;
+  doubt: { id: string; n: number } | null;
+  spot: [number, number] | null;
   /** l'ultimo stato per cui ha detto qualcosa, e fra quanto può riparlare */
   said: NpcState['mode'] | null;
   sayT: number;
@@ -197,6 +211,8 @@ export interface Ride {
   /** quanto è alta la cosa che si vede da lontano: il tetto, la testa di Fred in sella */
   top: number;
   occupants: string[];
+  /** a fari spenti */
+  dark?: boolean;
 }
 
 export interface MilitiaDeps {
@@ -220,6 +236,8 @@ export interface MilitiaDeps {
   lifted: (id: string) => boolean;
   /** un agente dice qualcosa ad alta voce (chi è vicino lo sente) */
   say: (text: string, at: THREE.Vector3) => void;
+  /** i lampioni accesi: dov'è la testa, e fin dove arriva la luce */
+  lamps?: () => readonly { pos: THREE.Vector3; range: number }[];
   /** la fuga dalla banca con l'allarme: sparano e speronano invece di arrestare */
   raid?: () => boolean;
   /** altri bersagli per strada: i militi in piazza (heist/escape.ts) */

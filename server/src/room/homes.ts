@@ -1,4 +1,5 @@
 import {
+  type Vec3,
   APT_ID,
   isShiftHome,
   isVilla,
@@ -37,7 +38,10 @@ export class Homes {
   /** ultima asse o coccio calpestato da ognuno (ms) */
   private stepped = new Map<string, number>();
   /** i campanelli degli zerbini che stanno suonando: di chi è la colpa, fino a quando, e il prossimo giro (ms) */
-  private ringing = new Map<string, { apt: string; by: string; until: number; next: number }>();
+  private ringing = new Map<
+    string,
+    { apt: string; by: string; at: Vec3; until: number; next: number }
+  >();
 
   /** finché nessuno stacca il filo, il campanello sveglia il palazzo un po' alla volta */
   tick(now: number) {
@@ -45,7 +49,7 @@ export class Homes {
       if (now > r.until || this.room.phase !== 'night') this.ringing.delete(key);
       else if (now >= r.next) {
         r.next += RING_EVERY;
-        this.room.alarm.blame(r.by, 'campanello', this.room.alarm.raise(RING_LOUD));
+        this.room.alarm.blame(r.by, 'campanello', this.room.alarm.raise(RING_LOUD, r.at));
         this.room.residents.disturb(r.by, r.apt, RING_LOUD);
       }
     }
@@ -144,8 +148,7 @@ export class Homes {
     this.room.broadcast({ t: 'trap', apt, n, trap, by: userId });
     // in punta di piedi i cocci scricchiolano la metà
     const loud = TRAP_LOUD[trap] * (trap === 'vetri' && c.state.crouch ? 0.5 : 1);
-    this.room.alarm.add(loud);
-    this.room.alarm.lastNoise = c.state.pos;
+    this.room.alarm.add(loud, c.state.pos);
     this.room.alarm.blame(userId, trap, Math.max(BLAME_MIN, loud));
     // chi dorme lì sente tutto
     this.room.residents.disturb(userId, apt, loud);
@@ -154,6 +157,7 @@ export class Homes {
       this.ringing.set(key, {
         apt,
         by: userId,
+        at: c.state.pos,
         until: now + TRAP_RING * 1000,
         next: now + RING_EVERY,
       });

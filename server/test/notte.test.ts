@@ -1,7 +1,7 @@
 // La notte dall'inizio alla fine: si parte, si ruba, si vende, si finisce dentro.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AWAY_MS, BAIL, BASE_ZONE, FENCE_CUT, NIGHT_REAL_MS, ROLES } from '@game/shared';
+import { AWAY_MS, BAIL, BASE_ZONE, FENCE_CUT, NIGHT_REAL_MS, NEIGHBOUR, ROLES } from '@game/shared';
 import { Player, band, loot, pass, saved, start, until } from './banco.js';
 
 const HOME = [(BASE_ZONE.x0 + BASE_ZONE.x1) / 2, 0, (BASE_ZONE.z0 + BASE_ZONE.z1) / 2];
@@ -78,7 +78,7 @@ test('presi tutti: con la cauzione si va avanti, senza si ricomincia da zero', a
   }
 });
 
-test('il baccano chiama la milizia, al massimo tre volte', async () => {
+test('il baccano chiama la milizia, al massimo due volte a palazzo', async () => {
   const [a] = await band('baccano', ['a']);
   start([a!]);
   pass(60);
@@ -87,7 +87,7 @@ test('il baccano chiama la milizia, al massimo tre volte', async () => {
     a!.say({ t: 'noise', pos: [0, 0, 0], amount: 30 });
     pass(1);
   }
-  assert.equal(a!.all('call').length, 3);
+  assert.equal(a!.all('call').length, NEIGHBOUR.each);
 });
 
 test('chi disturba sveglia: prima si gira nel letto, poi è in piedi', async () => {

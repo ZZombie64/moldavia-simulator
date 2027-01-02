@@ -23,6 +23,7 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     clock,
     residents,
     signs,
+    wakers,
     villaTvs,
     villaGates,
     traps,
@@ -153,6 +154,7 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       );
     }
     signs.update();
+    wakers.update(dt, st.blocks, player.feet, performance.now() < st.calledUntil);
     if (villaTvs.update(eyePos))
       toast(
         L(

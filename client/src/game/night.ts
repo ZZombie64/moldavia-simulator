@@ -127,6 +127,7 @@ export function createNight(d: NightDeps) {
     sightBlocked,
     residents,
     signs,
+    wakers,
     villaTvs,
     traps,
     secrets,
@@ -640,6 +641,7 @@ export function createNight(d: NightDeps) {
       gunfx,
       inv,
       residents,
+      wakers,
       traps,
       secrets,
       drawers,
@@ -661,7 +663,7 @@ export function createNight(d: NightDeps) {
       grab,
       militia,
       get alarm() {
-        return st.alarm;
+        return st.blocks;
       },
     },
   };
@@ -677,6 +679,7 @@ export function createNight(d: NightDeps) {
     militia.dispose();
     residents.dispose();
     signs.dispose();
+    wakers.dispose();
     villaTvs.dispose();
     party?.dispose();
     porters?.dispose();

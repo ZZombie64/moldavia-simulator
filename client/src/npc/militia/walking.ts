@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { type PlayerState, wrapAngle } from '@game/shared';
 import { sfx } from '../../audio/sfx';
+import { CURIOUS } from './doubt';
 import type { Pursuers } from './driving';
 import type { Eyes } from './eyes';
 import {
@@ -49,7 +50,7 @@ export function createWalkers(
   const { tracks, sims, raid, board, caught, removeSim, rideOf } = squad;
   const { cars } = patrols;
   const { visuals } = puppets;
-  const { lookFor, sawHide, hearsSteps } = eyes;
+  const { recognise, sawHide, hearsSteps } = eyes;
   const { raise, newDrive, spot } = pursuers;
   const { nav } = d;
 
@@ -116,7 +117,7 @@ export function createWalkers(
     for (const o of sims.values()) if (o.collider.handle === c.handle) return false;
     const parent = c.parent()?.handle;
     if (parent !== undefined)
-      for (const car of cars.values()) if (car.body.handle === parent) return false;
+      for (const car of cars.values()) if (car.solid.body.handle === parent) return false;
     return true;
   };
 
@@ -139,7 +140,7 @@ export function createWalkers(
   function notice(
     s: Sim,
     dt: number,
-    seen: ReturnType<typeof lookFor>,
+    seen: ReturnType<typeof recognise>,
     players: (PlayerState & { self?: boolean })[],
   ) {
     if (seen) {
@@ -174,6 +175,7 @@ export function createWalkers(
           if (nav.outdoor(ahead)) s.callPos.copy(ahead);
         }
         s.chasing = null;
+        s.lastSeen = s.goal.clone();
       }
     } else {
       // l'orecchio: chi corre o trascina roba lì vicino si fa sentire anche alle spalle
@@ -290,6 +292,7 @@ export function createWalkers(
       s.searchLeft -= dt;
       if (s.searchLeft <= 0) {
         s.mode = 'leave';
+        s.lastSeen = null;
         s.goal.copy(c.pos);
         s.repath = 0;
       } else if (s.pos.distanceTo(s.goal) < 1.2 || s.path.length === 0) {
@@ -393,8 +396,26 @@ export function createWalkers(
     if (s.climb) return stepClimb(s, dt);
     const players = d.players();
     // chi vede?
-    const seen = lookFor(s);
+    const seen = recognise(s, dt);
     notice(s, dt, seen, players);
+    if (s.mode !== 'chase' && s.doubt && s.doubt.n > 0.12) {
+      const { x, y, z } = s.doubt.at;
+      // «Chi è là?»: si ferma e guarda
+      if (s.doubt.live) {
+        s.goal.set(x, y, z);
+        s.repath = 0;
+        return walk(s, dt, true);
+      }
+      // sparito: ci va a guardare
+      if (s.doubt.n > CURIOUS) {
+        s.mode = 'search';
+        s.searchLeft = Math.max(s.searchLeft, SEARCH_TIME * 0.5);
+        s.callPos.set(x, y, z);
+        s.goal.set(x, y, z);
+        s.repath = 0;
+        s.doubt = null;
+      }
+    }
     const gc = rideOf(s.chasing);
     const c = s.crew;
     const toCar = Math.hypot(c.pos.x - s.pos.x, c.pos.z - s.pos.z);

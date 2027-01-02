@@ -265,7 +265,7 @@ export class Residents {
   phone(apt: string, by: string, at?: Vec3) {
     // il telefono è della casa (nelle villette uno solo, nel corridoio)
     if (this.room.world.phones.includes(aptOfKey(apt))) {
-      this.room.alarm.raise(18);
+      this.room.alarm.raise(18, at ?? this.room.alarm.lastNoise);
       if (at) this.room.broadcast({ t: 'shout', pos: at });
       return this.setMode(apt, { mode: 'scappa' }, by, 1e9);
     }
@@ -350,9 +350,7 @@ export class Residents {
         return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
       case 'telefona':
         // ha fatto in tempo: arriva la milizia
-        this.room.alarm.level = 100;
-        this.room.alarm.lastNoise = st.at ?? this.room.alarm.lastNoise;
-        this.room.alarm.lastCall = 0;
+        this.room.alarm.rang(now, st.at ?? this.room.alarm.lastNoise);
         return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
       case 'mani-su':
         // abbassata l'arma: il nonno e l'ubriaco che vi rincorrevano ricominciano, gli altri telefonano
@@ -449,11 +447,11 @@ export class Residents {
     const who = residentRoll(this.room.world.lootSeed, apt)?.kind;
     this.room.alarm.raise(
       who === 'nonna' ? 32 : who === 'madre' || who === 'moglie' ? 25 : who === 'ubriaco' ? 20 : 15,
+      pos,
     );
     // chi l'ha svegliato: si scrive sempre
     if (who) this.room.alarm.blame(by, 'sveglia', BLAME_MIN, who);
-    this.room.alarm.lastNoise = pos;
-    this.room.alarm.lastShout = Date.now();
+    this.room.alarm.shouted(pos);
     this.room.broadcast({ t: 'shout', pos });
   }
 

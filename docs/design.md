@@ -1762,7 +1762,16 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
   (lo Scassinatore fa molto meno rumore, il Forte che sfonda una blindata molto di più), aprire una porta,
   far cadere roba grossa. Le scarpe da ginnastica dimezzano il rumore dei passi. Dalla base non si fa rumore.
 - L'allarme cala da solo (0,5 al secondo). Sopra 30 un vicino grida (battuta comica a caso); sopra 60
-  qualcuno chiama la milizia: al massimo 3 chiamate per notte, almeno 60 s fra l'una e l'altra.
+  qualcuno va al telefono.
+- **Ogni palazzo ha la sua barra** [deciso da Phil, 2 gennaio; numeri: proposta]: conta chi abita dove fate rumore, non
+  tutto il quartiere. A schermo si vede quella del palazzo dove siete. In aperta campagna non sente nessuno; uno sparo lo
+  sentono anche i palazzi entro 70 m, la metà.
+  - Si vede chi si è svegliato: si accende una finestra, uno si affaccia, poi va al telefono.
+  - **Otto secondi al telefono**: se state zitti mette giù e torna a letto (la barra scende a 36); se sente ancora baccano
+    chiama. La seconda volta nello stesso palazzo sono più svegli.
+  - Al massimo 2 chiamate per palazzo e 4 per notte, almeno 20 s fra l'una e l'altra.
+  - **Se lo ricordano**: il palazzo che ha chiamato, per le due notti dopo, sente il 25% in più.
+  - Il conto sta in `server/src/room/alarm.ts`, i palazzi in `shared/src/blocks.ts`, le finestre in `client/src/npc/wakers.ts`.
 - Dopo 20 s arriva un fuoristrada squadrato giallo e blu con il lampeggiante, parcheggia sulla strada più
   vicina, e scende un miliziano (berretto enorme, baffi, torcia). Perlustra 35 s attorno al punto del rumore,
   insegue chi vede (14 m, 65° di cono, linea di vista vera; da vicino sente anche alle spalle), poi torna
@@ -1795,6 +1804,13 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
   volanti. Prima si piantavano uno contro l'altro sulle scale e nei corridoi, e chi scendeva accanto alla volante
   di un'altra pattuglia restava chiuso dentro la sua scatola. Dentro i palazzi seguono la scala e il giro delle
   stanze: ti inseguono su per i piani e dentro casa, se la porta è aperta.
+- **Prima di riconoscervi ci pensano un attimo** [deciso da Phil, 2 gennaio; numeri: proposta]: «Chi è là?», si fermano e
+  guardano, e a schermo si riempie il punto di domanda. Da vicino un terzo di secondo, al limite della vista quasi due. Se
+  sparite in tempo vengono a vedere dove vi hanno intravisti. Chi sta già cercando è più svelto. Nella fuga dalla banca
+  non ci pensano: sparano.
+- **Luce e buio** [deciso da Phil, 2 gennaio]: a piedi, sotto un lampione vi vedono da più lontano (×1,25), lontano dalle
+  luci da meno (×0,7). Con la torcia accesa il buio non conta.
+- **L'ultimo posto dove vi hanno visti** è segnato sulla cartina, con un cerchio e un punto di domanda [deciso da Phil].
 - Radio: chi ti vede fischia e chiama i colleghi entro 45 m, che arrivano di corsa.
 - Anticipa: corre dove stai andando, non dove sei; quando ti perde cerca più avanti nella tua direzione, in un
   giro che si allarga col tempo.
@@ -1802,7 +1818,10 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
 - La roba che trascini non ti fa da scudo: si vede attraverso.
 - **Arriva in macchina** [deciso da Phil; come: proposta]: il fuoristrada entra dal bordo della città, guida per
   le strade fino al punto della chiamata, e i due agenti scendono. Finito di cercare risalgono e se ne vanno
-  guidando. È un corpo solido: ci si sbatte contro.
+  guidando.
+- **Le volanti hanno un peso** [deciso da Phil, 2 gennaio]: una botta vi sposta e vi fa girare, ma non si vola più. Anche
+  loro sbandano, si ammaccano e si possono spingere; troppo ammaccate si fermano e gli agenti scendono. Un mezzo vostro
+  lasciato vuoto lo scansano o lo urtano: non ci passano più attraverso (`militia/carBody.ts`).
 - **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; rifatto da zero il 25 dicembre, numeri: proposta]:
   - **Guidano davvero**: frenano prima delle curve, usano il freno a mano, fanno manovra se restano incastrati, spingono
     piano chi blocca la strada. Fino a 22 m/s (24 nella fuga dalla banca).
@@ -1812,6 +1831,9 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
     smette. Entrano da strade diverse, se possono.
   - Dopo 9 s senza vedervi siete seminati; girano ancora 38 s per gli incroci vicini. In alto a destra si legge «LA MILIZIA
     VI INSEGUE» o «NON VI VEDONO PIÙ: SPARITE!».
+  - **A fari spenti** (L) vi vedono da circa metà distanza [deciso da Phil, 2 gennaio].
+  - **Cambiare mezzo** [deciso da Phil, 2 gennaio]: cercano l'auto che hanno visto. Chi scende senza farsi vedere, o ne
+    prende un'altra, all'inizio è uno qualsiasi, e ci mettono di più a riconoscerlo.
   - **A piedi** corrono un po' di più (4,9 m/s), si dividono le strade e vi accerchiano.
   - La guida sta in `client/src/npc/pursuit.ts` (senza grafica, con le sue prove), il resto in `militia.ts`.
 - **La barra dell'arresto** [deciso da Phil; numeri: proposta di Davide, 17 dicembre] (prima bastava stare fermi

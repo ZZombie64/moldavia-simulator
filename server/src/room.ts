@@ -854,7 +854,7 @@ export class Room {
     this.alarm.backup(now);
     this.alarm.callPolice(now);
     this.snapshot(now, {
-      alarm: Math.round(this.alarm.level),
+      alarm: this.alarm.net(now),
       sidecar: this.bikes.sidecar,
       boat: this.harbour.boat,
       ...(this.job.setups?.rides.length ? { rides: this.job.setups.rides } : {}),
@@ -867,7 +867,7 @@ export class Room {
       t: 'snapshot',
       players: [...this.clients.values()].map((c) => c.state),
       npcs: this.npcs,
-      alarm: 0,
+      alarm: [],
       car: this.car,
       moped: this.bikes.moped,
       van: this.van.state,

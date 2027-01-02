@@ -67,7 +67,7 @@ export function createMilitia(d: MilitiaDeps) {
     alight,
   } = squad;
   const patrols = createPatrols(d, squad);
-  const { removeCar, placeCar, lights, cars, rollCars, flash, tyres } = patrols;
+  const { removeCar, placeCar, feel, skid, lights, cars, rollCars, flash, tyres } = patrols;
   const puppets = createPuppets(d, squad, patrols);
   const { visual, visuals, dropVisual, animate, officers } = puppets;
   const eyes = createEyes(d, squad, patrols);
@@ -110,6 +110,17 @@ export function createMilitia(d: MilitiaDeps) {
     return r ? Math.round(trail(r.key).bar * 100) / 100 : 0;
   };
 
+  /** cosa si legge in faccia a un agente: chi intravede, e dove vi ha persi (chi guida: dove ha visto il mezzo) */
+  const mind = (s: Sim): Pick<NpcState, 'doubt' | 'spot'> => {
+    const q = s.seat === 0 ? s.crew.drive?.quarry : null;
+    const last =
+      q && q.lost > 1.5 ? (q.trail[q.trail.length - 1] ?? q) : s.seat === null ? s.lastSeen : null;
+    return {
+      doubt: s.doubt?.live ? { id: s.doubt.id, n: Math.round(s.doubt.n * 50) / 50 } : undefined,
+      spot: last && s.mode !== 'leave' ? [Math.round(last.x), Math.round(last.z)] : undefined,
+    };
+  };
+
   /** quello che ha simulato il capo, su macchine e pupazzi */
   function show() {
     for (const c of crews.values())
@@ -126,6 +137,9 @@ export function createMilitia(d: MilitiaDeps) {
       v.lost = s.seat === 0 && (s.crew.drive?.quarry?.lost ?? 0) > 1.5;
       v.prey = s.mode === 'chase' ? s.chasing : null;
       v.bar = barOf(s);
+      const m = mind(s);
+      v.doubt = m.doubt ?? null;
+      v.spot = m.spot ?? null;
     }
     for (const id of [...visuals.keys()]) if (!sims.has(id)) dropVisual(id);
   }
@@ -149,6 +163,7 @@ export function createMilitia(d: MilitiaDeps) {
           lost: (s.seat === 0 && (s.crew.drive?.quarry?.lost ?? 0) > 1.5) || undefined,
           bar: barOf(s) || undefined,
           prey: (s.mode === 'chase' && s.chasing) || undefined,
+          ...mind(s),
         })),
       );
     }
@@ -174,6 +189,8 @@ export function createMilitia(d: MilitiaDeps) {
           drive: null,
           gone: !n.car,
           flats: 0,
+          skid: { x: 0, z: 0, spin: 0 },
+          dents: 0,
           deadT: 0,
         };
         crews.set(cid, c);
@@ -240,6 +257,8 @@ export function createMilitia(d: MilitiaDeps) {
               drive: null,
               gone: false,
               flats: 0,
+              skid: { x: 0, z: 0, spin: 0 },
+              dents: 0,
               deadT: 0,
             };
             crews.set(id, c);
@@ -291,6 +310,8 @@ export function createMilitia(d: MilitiaDeps) {
         v.lost = !!n.lost;
         v.bar = n.bar ?? 0;
         v.prey = n.prey ?? null;
+        v.doubt = n.doubt ?? null;
+        v.spot = n.spot ?? null;
         if (n.car) {
           placeCar(crewOf(n.id), new THREE.Vector3(...n.car.pos), n.car.yaw);
           parked.add(crewOf(n.id));
@@ -306,11 +327,13 @@ export function createMilitia(d: MilitiaDeps) {
           adopt(inherited);
           inherited = [];
         }
+        feel(crews.values());
         follow(dt);
         stepPlans(dt);
         for (const c of [...crews.values()]) stepCrew(c, dt);
         stepQuarries(dt);
         spreadCars();
+        skid(crews.values(), dt);
         stepBar(dt);
         noteHiding();
         for (const s of [...sims.values()]) stepSim(s, dt);
@@ -396,13 +419,14 @@ export function createMilitia(d: MilitiaDeps) {
       const h = c.parent()?.handle;
       return (
         [...sims.values()].some((o) => o.collider.handle === c.handle) ||
-        [...cars.values()].some((o) => o.body.handle === h)
+        [...cars.values()].some((o) => o.solid.body.handle === h)
       );
     },
     /** il corpo della sua volante: non lo ripara dai propri colpi */
-    bodyOf: (id: string) => cars.get(crewOf(id))?.body.handle,
+    bodyOf: (id: string) => cars.get(crewOf(id))?.solid.body.handle,
     /** per i test da console */
-    crews: () => [...crews.values()].map((c) => ({ id: c.id, flats: c.flats, gone: c.gone })),
+    crews: () =>
+      [...crews.values()].map((c) => ({ id: c.id, flats: c.flats, dents: c.dents, gone: c.gone })),
     /** gli agenti in piedi, per vedere chi viene investito o centrato dalla roba */
     targets() {
       return [...visuals.entries()]
@@ -447,6 +471,22 @@ export function createMilitia(d: MilitiaDeps) {
       let m = 0;
       for (const v of visuals.values()) if (v.prey && on.includes(v.prey)) m = Math.max(m, v.bar);
       return m;
+    },
+    /** chi mi sta guardando senza ancora riconoscermi: il più sicuro (il punto di domanda a schermo) */
+    watcher(me: string) {
+      let best: { aware: number; chasing: boolean; pos: THREE.Vector3 } | null = null;
+      for (const v of visuals.values())
+        if (v.doubt?.id === me && v.doubt.n > (best?.aware ?? 0.05))
+          best = { aware: v.doubt.n, chasing: false, pos: v.obj.position };
+      return best;
+    },
+    /** dove vi hanno visti l'ultima volta, per la cartina (uno per posto) */
+    lastSpots() {
+      const out = new Map<string, { x: number; z: number }>();
+      for (const v of visuals.values())
+        if (v.spot && !v.out)
+          out.set(`${v.spot[0] >> 3},${v.spot[1] >> 3}`, { x: v.spot[0], z: v.spot[1] });
+      return [...out.values()];
     },
     /** quanto è vicino il più vicino degli agenti a piedi che inseguono qualcuno (m; Infinity se nessuno) */
     closest(p: THREE.Vector3) {

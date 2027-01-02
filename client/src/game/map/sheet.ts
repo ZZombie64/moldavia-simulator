@@ -18,6 +18,8 @@ export interface MapMarks {
   self?: { x: number; z: number; yaw: number };
   mates: { x: number; z: number; color: RGB; name?: string }[];
   cops: { x: number; z: number }[];
+  /** dove vi hanno visti l'ultima volta: è lì che cercano */
+  lost: { x: number; z: number }[];
   /** la macchina della banda */
   car?: { x: number; z: number; yaw: number };
 }
@@ -101,6 +103,13 @@ export function drawMarks(pen: Pen, m: MapMarks, t: number, u: number) {
       g.fillRect(-u * 0.4, -u * 0.55, u * 0.8, u * 0.32);
       g.fillRect(-u * 0.4, u * 0.42, u * 0.8, u * 0.24);
     });
+  for (const c of m.lost) {
+    if (!inside(page, c.x, c.z)) continue;
+    g.setLineDash([u * 0.9, u * 0.6]);
+    pen.dot(c.x, c.z, u * (3 + Math.sin(t * 3) * 0.25), 'rgb(199 31 26 / 0.14)', MAP.tip, u * 0.3);
+    g.setLineDash([]);
+    pen.text('?', c.x, c.z, u * 2.4, MAP.tip, { halo: PAPER });
+  }
   for (const c of m.cops) {
     if (!inside(page, c.x, c.z)) continue;
     // l'anello che si allarga: la milizia si vede anche con la coda dell'occhio

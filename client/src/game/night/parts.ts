@@ -107,6 +107,8 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
   const paperMap = createPaperMap({ net, city, loot, isDay, heist });
 
+  /** i lampioni: di strada arrivano a 22 metri, quelli dei cortili a 12 */
+  const lamps = d.city.lights.filter((l) => l.range >= 12 && l.pos.y > 2.5 && !l.dir);
   const militia = createMilitia({
     scene: d.scene,
     phys: d.phys,
@@ -151,6 +153,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         body: car.collider.parent()?.handle,
         top: 2.2,
         occupants: car.seats.filter((x): x is string => !!x),
+        dark: car.dark,
       },
       // il motorino di Fred: lo inseguono come la macchina (Phil, 22 dicembre)
       {
@@ -200,6 +203,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         : []),
     ],
     lifted: (id) => lift.isLifted(bodyKey('milite', id)),
+    lamps: () => lamps,
     seeThrough: () => grab.colliderHandle,
   });
   const lift = createLift({

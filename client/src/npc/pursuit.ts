@@ -25,6 +25,8 @@ export interface Bulk extends Spot {
   vx: number;
   vz: number;
   r: number;
+  /** non si sposterà: nemmeno spazientito ci si infila (un'auto parcheggiata) */
+  hard?: boolean;
 }
 
 export type Role = 'dietro' | 'fianco' | 'taglia' | 'cerca';
@@ -207,7 +209,8 @@ export function drive(d: Driver, dt: number, g: Ground, o: Order) {
   d.repath -= dt;
   d.uTurnIn -= dt;
   d.pushy -= dt;
-  const bulks = d.pushy > 0 ? [] : o.bulks;
+  const hard = o.bulks.filter((b) => b.hard);
+  const bulks = d.pushy > 0 ? hard : o.bulks;
   while (d.path.length > 1 && dist(d, d.path[0]!) < 3.5) d.path.shift();
   if (o.along) d.path = o.along;
   else if (o.direct) d.path = [d.goal];
@@ -276,7 +279,7 @@ export function drive(d: Driver, dt: number, g: Ground, o: Order) {
   d.stuck = willing && (!moved || Math.abs(d.speed) < 0.7) ? d.stuck + dt : 0;
   if (Math.abs(d.speed) > 4) d.tries = 0;
   const behind = Math.abs(err) > 1.9 && v < 6 && willing && d.uTurnIn <= 0;
-  if (d.stuck > 0.4 && bulks.length && !behind && freeAlong(d, best, 3, 5, g, []) >= 5) {
+  if (d.stuck > 0.4 && bulks.length && !behind && freeAlong(d, best, 3, 5, g, hard) >= 5) {
     // non è un muro, è qualcuno in mezzo: avanti piano, si sposterà
     d.pushy = 2.5;
     d.stuck = 0;

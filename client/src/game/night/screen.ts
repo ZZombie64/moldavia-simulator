@@ -1,5 +1,6 @@
 import {
   ALARM_CALL,
+  blockAt,
   L,
   RADIO_NAMES,
   WEAPONS,
@@ -31,6 +32,7 @@ export function createScreen(n: NightParts, promptText: () => string) {
     atWindow,
     car,
     residents,
+    wakers,
     role,
     isStrong,
     gear,
@@ -66,6 +68,11 @@ export function createScreen(n: NightParts, promptText: () => string) {
   const writePrompt = writer(prompt);
   const writeOsd = writer(osd);
   /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
+  /** quanto sono svegli nel palazzo che ho accanto: la barra è la sua */
+  const myBlock = () => {
+    const b = blockAt(player.feet.x, player.feet.z);
+    return st.blocks.find((q) => q.b === b)?.n ?? 0;
+  };
   const skillNow = (): Skill | null => {
     if (role === 'forte')
       return {
@@ -134,7 +141,8 @@ export function createScreen(n: NightParts, promptText: () => string) {
   };
   /** il punto di domanda che si riempie mentre qualcuno si accorge di te, con la freccia verso di lui */
   function updateStealth() {
-    const w = bank.watcher() ?? (isDay ? null : residents.watcher());
+    const w =
+      bank.watcher() ?? (isDay ? null : (residents.watcher() ?? militia.watcher(net.selfId)));
     stealth.classList.toggle('on', !!w);
     if (!w) return;
     const sure = w.aware >= 1 || w.chasing;
@@ -214,13 +222,14 @@ export function createScreen(n: NightParts, promptText: () => string) {
           : {
               // in banca la barra dice fin dove arrivano i passi
               noise: bank.heard(soleNoise(gear.suole)) ?? Math.min(1, noise.loud / 5),
-              alarm: st.alarm / ALARM_CALL,
+              alarm: myBlock() / ALARM_CALL,
               eyes: party?.suspicion ?? null,
-              calling: residents.calling()
-                ? 'now'
-                : performance.now() < st.calledUntil
-                  ? 'done'
-                  : null,
+              calling:
+                residents.calling() || wakers.calling(player.feet)
+                  ? 'now'
+                  : performance.now() < st.calledUntil
+                    ? 'done'
+                    : null,
               cops: militia.positions().length,
               stance: player.riding || st.down ? null : player.crouching ? 'crouch' : 'stand',
               torch: torchOn(),
