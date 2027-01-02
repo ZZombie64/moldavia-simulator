@@ -150,13 +150,11 @@ async function main() {
         : L('Costruisco il quartiere…', 'Building the district…', 'Construyendo el barrio…'),
     );
   });
-  const [session, phys] = await Promise.all([
-    startSession(),
-    createPhysics(),
-    loadPupazzo(),
-    loadModels(),
-  ]);
-
+  const loading = Promise.all([startSession(), createPhysics(), loadPupazzo(), loadModels()]);
+  // un errore qui sotto non deve nascondere quello della rete
+  loading.catch(() => {});
+  // accendere la grafica può volere secondi: lo si fa mentre i modelli arrivano, così come lo sfondo
+  await new Promise((r) => setTimeout(r));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
@@ -164,6 +162,7 @@ async function main() {
   // cielo, nebbia, sole e luna seguono l'ora (render/sky.ts)
   const sky = createSky(scene);
   createHorizon(scene);
+  const [session, phys] = await loading;
   const camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.1, 260);
   applySettings = () => {
     camera.fov = settings.fov;
