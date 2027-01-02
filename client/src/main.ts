@@ -41,7 +41,7 @@ import { Garage } from './garage/garage';
 import { antenna } from './audio/antenna';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createBoardMap } from './game/map/board';
-import { tipsFor, tipsHtml, weddingHtml } from './game/map/tips';
+import { tipsFor, tipsHtml, weddingHtml, wishHtml } from './game/map/tips';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { warmShaders } from './render/warm';
@@ -75,6 +75,7 @@ import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
 import { createQuotaSheet } from './garage/quotaSheet';
+import { createWishNote } from './garage/wishNote';
 import { createFinale } from './game/finale';
 import { createIntro } from './game/intro';
 import {
@@ -232,6 +233,7 @@ async function main() {
   // la lavagna del colpo in banca: una foto per ogni setup fatto
   const heistBoard = createHeistBoard(scene);
   const quotaSheet = createQuotaSheet(scene, () => garage.bright);
+  const wishNote = createWishNote(scene, () => garage.bright);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -561,7 +563,7 @@ async function main() {
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
     document.getElementById('tips-line')!.innerHTML =
-      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}${weddingHtml(comingSeed(lobby))}`;
+      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}${wishHtml(lobby.gang, comingSeed(lobby), loot.apartments())}${weddingHtml(comingSeed(lobby))}`;
   }
 
   const savesScreen = bindSaves({
@@ -640,6 +642,7 @@ async function main() {
       renderTrophyBoard(lobby.gang);
       heistBoard.sync(lobby.gang);
       quotaSheet.sync(lobby);
+      wishNote.sync(lobby.gang);
       showHeistBoard(lobby);
       renderTips(lobby);
     };
@@ -761,6 +764,7 @@ async function main() {
     tickClay(t);
     garage.update(dt);
     quotaSheet.update();
+    wishNote.update();
     // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
     pollPad({
       day: game?.phase === 'day',

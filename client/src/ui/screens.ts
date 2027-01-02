@@ -14,6 +14,7 @@ import {
   SHIFT_TIP_PRICE,
   gangSeed,
   payNight,
+  wishPrice,
   type GangState,
   type LobbyState,
   type NightSummary,
@@ -510,9 +511,12 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         ? `<p style="text-align:center">${L('Non pagati, erano la parte di chi non è tornato', 'Not paid, they were the share of those who didn’t make it back', 'Sin pagar, eran la parte de los que no han vuelto')}: ${h.unpaid}</p>`
         : '')
     : '';
+  const wish = sum.wish
+    ? `<p style="text-align:center">${L('Filipp, allo Sputnik, cerca', 'Filipp, at the Sputnik, wants', 'Filipp, en el Sputnik, busca')}: ${esc(ITEMS[sum.wish].name)} (${wishPrice(sum.wish)} lei)</p>`
+    : '';
   // arresti, funerali e quota prima della roba: in fondo a un bottino lungo non li vedeva nessuno
   $('sum-body').innerHTML =
-    `${heist}${jail}${dead}${tow}${quotaLine(sum)}<table>${rows}${kept}${lost}</table>`;
+    `${heist}${jail}${dead}${tow}${quotaLine(sum)}${wish}<table>${rows}${kept}${lost}</table>`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = shareHtml(sum) + total + up;
   $('btn-sum-ok').onclick = onOk;

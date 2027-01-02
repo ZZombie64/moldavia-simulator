@@ -1619,6 +1619,51 @@ export function partyVilla(citySeed: number): string | null {
   return villaId(PARTY_VILLAS[Math.floor(r() * PARTY_VILLAS.length)]!);
 }
 
+/**
+ * I palazzi che certe notti si aprono (numeri interni) e quanti piani hanno, nell'ordine della pianta: il server non la
+ * legge, plan.ts controlla all'avvio che siano ancora questi
+ */
+export const OPEN_BLOCKS: readonly (readonly [bi: number, floors: number])[] = [
+  [0, 5],
+  [1, 5],
+  [8, 9],
+  [9, 5],
+  [12, 5],
+  [13, 9],
+  [20, 5],
+  [21, 5],
+  [22, 9],
+  [23, 12],
+  [24, 9],
+  [25, 5],
+  [27, 5],
+  [29, 5],
+  [30, 5],
+  [31, 9],
+];
+/** quanti palazzi sono aperti ogni notte */
+const OPEN_COUNT = 3;
+/**
+ * In quali palazzi si entra stanotte: a caso dal seme della notte, uguali per tutti. Gli altri hanno il portone chiuso.
+ */
+export function openTonight(seed: number): number[] {
+  const rnd = mulberry32(hashSeed(seed, 'portoni'));
+  const pool = OPEN_BLOCKS.map(([bi]) => bi);
+  const out: number[] = [];
+  while (out.length < OPEN_COUNT) out.push(...pool.splice(Math.floor(rnd() * pool.length), 1));
+  return out.sort((a, b) => a - b);
+}
+/** tutte le case del quartiere in cui si entra stanotte: quelle dei palazzi aperti e le villette */
+export const openHomes = (seed: number): string[] => [
+  ...openTonight(seed).flatMap((b) =>
+    Array.from({ length: OPEN_BLOCKS.find(([bi]) => bi === b)![1] }, (_, f) => [
+      apartmentId(b, f, -1),
+      apartmentId(b, f, 1),
+    ]).flat(),
+  ),
+  ...openVillas(seed).filter((v) => !inNavi(v)),
+];
+
 /** quante villette sono aperte ogni notte, con la famiglia in casa [deciso da Davide, 18 dicembre] */
 export const OPEN_VILLAS = 2;
 /** e quante delle cinque di Navi, per chi ha pagato il ponte [deciso da Phil, 21 dicembre] */

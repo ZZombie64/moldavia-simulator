@@ -1,5 +1,6 @@
 import {
   CASHIER_NAME,
+  CITY_SEED,
   DEPOT_SIZE,
   FENCE_CUT,
   ITEMS,
@@ -9,8 +10,10 @@ import {
   depotItem,
   fitsTrunk,
   garageOf,
+  gangSeed,
   nearCashier,
-  sputnikPays,
+  filippPays,
+  newWish,
   type ItemKind,
 } from '@game/shared';
 import { saveGangs } from '../gangs.js';
@@ -64,7 +67,9 @@ export class Depot {
     const s = this.room.world.items[item];
     if (s?.at !== 'held' || s.by !== userId || !nearCashier(c.state.pos)) return;
     const { kind } = depotItem(item)!;
-    const paid = sputnikPays(item);
+    const paid = filippPays(item, this.room.gang);
+    const wished = kind === this.room.gang.wish?.kind;
+    if (wished) delete this.room.gang.wish;
     this.room.gang.money += paid;
     this.remove(item);
     this.room.loot.set(item, { at: 'stash' }, userId);
@@ -74,9 +79,9 @@ export class Depot {
     this.room.toast(
       T(() =>
         L(
-          `${name} ha venduto a ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei)`,
-          `${name} sold to ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei)`,
-          `${name} ha vendido a ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei)`,
+          `${name} ha venduto a ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei${wished ? ', era quello che cercava' : ''})`,
+          `${name} sold to ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei${wished ? ', just what he was after' : ''})`,
+          `${name} ha vendido a ${CASHIER_NAME}: ${ITEMS[kind].name} (+${paid} lei${wished ? ', justo lo que buscaba' : ''})`,
         ),
       ),
     );
@@ -95,7 +100,28 @@ export class Depot {
 
   /** quanto se ne fa ancora in tutto, portandola allo Sputnik */
   worth() {
-    return this.items.reduce((n, id) => n + sputnikPays(id), 0);
+    // di quello che cerca ne compra uno solo a prezzo pieno
+    const { wish } = this.room.gang;
+    const best = this.items
+      .filter((id) => depotItem(id)?.kind === wish?.kind)
+      .sort((a, b) => depotItem(b)!.value - depotItem(a)!.value)[0];
+    return this.items.reduce((n, id) => n + filippPays(id, id === best ? { wish } : {}), 0);
+  }
+
+  /**
+   * È passata una notte: il biglietto di Filipp ne ha una di meno, e scaduto se ne va. Se non ce n'era uno, ogni tanto ne
+   * scrive uno nuovo: torna che cosa cerca
+   */
+  askAgain(): ItemKind | undefined {
+    const { gang } = this.room;
+    if (gang.wish) {
+      if (gang.wish.nights > 0) gang.wish = { ...gang.wish, nights: gang.wish.nights - 1 };
+      else delete gang.wish;
+      return;
+    }
+    gang.wish = newWish(gangSeed(CITY_SEED, gang), gang);
+    if (!gang.wish) delete gang.wish;
+    return gang.wish?.kind;
   }
 
   /**

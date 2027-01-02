@@ -7,6 +7,7 @@ import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { OwnedVan } from './van';
 import type { Quota, QuotaNews } from './quota';
+import type { Wish } from './wish';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { GarageLevel, LuxuryId } from './garage';
 import type { FreshenerId } from './fresheners';
@@ -59,6 +60,7 @@ export * from './armsDealer';
 export * from './mechanic';
 export * from './trunk';
 export * from './depot';
+export * from './wish';
 export * from './quota';
 export * from './carParts';
 export * from './trophies';
@@ -564,6 +566,8 @@ export interface GangState {
   garage?: GarageLevel;
   /** la roba pesante nella stash del garage (depot.ts), per nome */
   depot?: string[];
+  /** la cosa che cerca Filipp (wish.ts) */
+  wish?: Wish;
   /** il lusso comprato per il capannone */
   luxury?: LuxuryId[];
   /** il furgone (van.ts); niente: è ancora rotto a Navi */
@@ -667,6 +671,8 @@ export interface NightSummary {
   gameOver: boolean;
   /** a che punto è la quota della settimana */
   quota?: QuotaNews;
+  /** stamattina Filipp ha scritto che cerca una cosa (wish.ts) */
+  wish?: ItemKind;
   /** era il colpo in banca: com'è andata */
   heist?: HeistResult;
 }

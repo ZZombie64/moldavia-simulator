@@ -3,15 +3,18 @@ import {
   CASHIER_NAME,
   GROCERIES,
   GROCERY_IDS,
+  ITEMS,
   L,
   MARKET_NAME,
   MARKET_TOOLS,
   TOOLS,
   gearOf,
   offerOf,
+  wishPrice,
   type GangState,
   type PlayerState,
 } from '@game/shared';
+import { wishTime } from '../game/map/tips';
 import { wearBar } from '../ui/screens';
 import { createCounter, frameCounter, type Good } from './counter';
 import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
@@ -120,6 +123,15 @@ export class Market extends Shop<MarketDeps> {
     return {
       title: MARKET_NAME,
       subs: [
+        ...(g.wish
+          ? [
+              L(
+                `Cerca: ${ITEMS[g.wish.kind].name}, ${wishPrice(g.wish.kind)} lei, ${wishTime(g.wish.nights)}`,
+                `Wants: ${ITEMS[g.wish.kind].name}, ${wishPrice(g.wish.kind)} lei, ${wishTime(g.wish.nights)}`,
+                `Busca: ${ITEMS[g.wish.kind].name}, ${wishPrice(g.wish.kind)} lei, ${wishTime(g.wish.nights)}`,
+              ),
+            ]
+          : []),
         L(
           `Minimarket · alla cassa ${CASHIER_NAME}`,
           `Minimarket · ${CASHIER_NAME} at the till`,

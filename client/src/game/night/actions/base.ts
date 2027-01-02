@@ -9,7 +9,7 @@ import {
   extraLeft,
   garageOf,
   ITEMS,
-  sputnikPays,
+  filippPays,
 } from '@game/shared';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
@@ -212,9 +212,9 @@ export function baseActions(n: NightParts, sit: (i: number) => void) {
         if (isDay && grab.held) {
           const { id, kind } = grab.held;
           return L(
-            `E · vendi a ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
-            `E · sell to ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
-            `E · vende a ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
+            `E · vendi a ${CASHIER_NAME}: ${ITEMS[kind].name} (${filippPays(id, net.lobby.gang)} lei)`,
+            `E · sell to ${CASHIER_NAME}: ${ITEMS[kind].name} (${filippPays(id, net.lobby.gang)} lei)`,
+            `E · vende a ${CASHIER_NAME}: ${ITEMS[kind].name} (${filippPays(id, net.lobby.gang)} lei)`,
           );
         }
         return isDay

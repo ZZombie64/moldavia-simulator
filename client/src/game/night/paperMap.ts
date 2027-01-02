@@ -12,6 +12,7 @@ import {
   shiftTipsHtml,
   tipsFor,
   tipsHtml,
+  wishHtml,
   weddingHtml,
   weddingMark,
   weddingTag,
@@ -106,7 +107,10 @@ export function createPaperMap({
     if (!on) return;
     drawStill();
     notes.querySelector('div')!.innerHTML =
-      tipsHtml(tips, isDay ? net.lobby.gang : gang) + weddingHtml(seed) + shiftTipsHtml(shifts);
+      tipsHtml(tips, isDay ? net.lobby.gang : gang) +
+      wishHtml(net.lobby.gang, seed, loot.apartments()) +
+      weddingHtml(seed) +
+      shiftTipsHtml(shifts);
     // con tante soffiate, o con la finestra bassa, il foglietto si stringe; poi se ne va l'elenco della roba
     notes.classList.remove('many', 'low');
     const text = notes.querySelector('div')!;

@@ -1,10 +1,14 @@
 import {
+  CASHIER_NAME,
   GARAGE_INFO,
   ITEMS,
   itemValue,
   L,
   NAVI_VILLAS,
+  wishPrice,
   garageOf,
+  hasKind,
+  hashSeed,
   inNavi,
   isVilla,
   rollApartment,
@@ -115,6 +119,41 @@ export function weddingHtml(lootSeed: number) {
     `To pass for a guest: ${weddingRule()}. If you have none, there’s a rack beside the tent.`,
     `Para pasar por invitado: ${weddingRule()}. Si no tienes, hay un perchero junto a la carpa.`,
   )}</p>`;
+}
+
+/** entro quando la vuole Filipp */
+export const wishTime = (nights: number) =>
+  nights > 1
+    ? L(`entro ${nights} notti`, `within ${nights} nights`, `en ${nights} noches`)
+    : nights
+      ? L('entro stanotte', 'by tonight', 'esta noche')
+      : L('oggi è l’ultimo giorno', 'today is the last day', 'hoy es el último día');
+
+/**
+ * La cosa che cerca Filipp (shared/src/wish.ts), e una casa dove stanotte ce n'è una: una palazzina se c'è, se no una
+ * villetta; a Navi solo col ponte pagato. È la stessa per tutti e per tutta la notte
+ */
+export function wishHtml(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
+  const { wish } = gang;
+  if (!wish) return '';
+  const homes = apartments
+    .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
+    .filter((a) => gang.bridge || !inNavi(a.id))
+    .filter((a) => hasKind(rollApartment(lootSeed, a.id), wish.kind))
+    .map((a) => a.id);
+  const flats = homes.filter((id) => !isVilla(id) && !inNavi(id));
+  const from = flats.length ? flats : homes;
+  const at = from[hashSeed(lootSeed, 'biglietto') % from.length];
+  const name = at && `<strong>${aptHouse(at)}</strong>${isVilla(at) ? '' : `, ${aptFlat(at)}`}`;
+  const where = at
+    ? L(
+        `Stanotte si trova qui: ${name}`,
+        `Tonight there’s one here: ${name}`,
+        `Esta noche hay aquí: ${name}`,
+      )
+    : L('Stanotte nessuno sa dove.', 'Nobody knows where tonight.', 'Esta noche nadie sabe dónde.');
+  const who = CASHIER_NAME.split(' ')[0]!.toUpperCase();
+  return `<h3>${L(`${who} CERCA`, `${who} WANTS`, `${who} BUSCA`)}: ${ITEMS[wish.kind].name.toUpperCase()}</h3><p class="boda">${wishPrice(wish.kind)} lei, ${wishTime(wish.nights)}. ${wish.nights ? where : ''}</p>`;
 }
 
 /**
