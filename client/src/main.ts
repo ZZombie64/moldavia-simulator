@@ -41,7 +41,7 @@ import { Garage } from './garage/garage';
 import { antenna } from './audio/antenna';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createBoardMap } from './game/map/board';
-import { tipsFor, tipsHtml, weddingHtml } from './game/map/tips';
+import { tipsFor, tipsHtml, weddingHtml, wishHtml } from './game/map/tips';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { warmShaders } from './render/warm';
@@ -75,7 +75,9 @@ import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
 import { createQuotaSheet } from './garage/quotaSheet';
+import { createWishNote } from './garage/wishNote';
 import { createFinale } from './game/finale';
+import { createFilippVisit } from './game/filippVisit';
 import { createIntro } from './game/intro';
 import {
   currentScreen,
@@ -150,13 +152,11 @@ async function main() {
         : L('Costruisco il quartiere…', 'Building the district…', 'Construyendo el barrio…'),
     );
   });
-  const [session, phys] = await Promise.all([
-    startSession(),
-    createPhysics(),
-    loadPupazzo(),
-    loadModels(),
-  ]);
-
+  const loading = Promise.all([startSession(), createPhysics(), loadPupazzo(), loadModels()]);
+  // un errore qui sotto non deve nascondere quello della rete
+  loading.catch(() => {});
+  // accendere la grafica può volere secondi: lo si fa mentre i modelli arrivano, così come lo sfondo
+  await new Promise((r) => setTimeout(r));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
@@ -164,6 +164,7 @@ async function main() {
   // cielo, nebbia, sole e luna seguono l'ora (render/sky.ts)
   const sky = createSky(scene);
   createHorizon(scene);
+  const [session, phys] = await loading;
   const camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.1, 260);
   applySettings = () => {
     camera.fov = settings.fov;
@@ -233,6 +234,7 @@ async function main() {
   // la lavagna del colpo in banca: una foto per ogni setup fatto
   const heistBoard = createHeistBoard(scene);
   const quotaSheet = createQuotaSheet(scene, () => garage.bright);
+  const wishNote = createWishNote(scene, () => garage.bright);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -333,6 +335,18 @@ async function main() {
 
   let introSeen = false;
   const intro = createIntro(camera, () => game?.setEnabled(true));
+  // la mattina che cerca qualcosa, Filipp porta il biglietto: dopo il resoconto
+  const visit = createFilippVisit({
+    scene,
+    camera,
+    note: wishNote,
+    hide(on) {
+      life.filipp.hidden = on;
+      game?.hideAll(on);
+    },
+    seen: () => net?.send({ t: 'filippSeen' }),
+    done: () => game?.setEnabled(true),
+  });
   // la fine del colpo, prima del foglio dei conti: quello è già aperto sotto, e intanto non si vede
   const finale = createFinale({
     scene,
@@ -423,6 +437,8 @@ async function main() {
 
   function leaveGame() {
     if (!game) return;
+    visit.stop();
+    life.filipp.set(undefined);
     game.dispose();
     game = undefined;
     crewReady.draw();
@@ -540,7 +556,8 @@ async function main() {
   /** i pulsanti che servono subito: una volta, la prima volta che si gioca col controller */
   let padTold = false;
   const tellPad = () => {
-    if (padTold || !pad.active || !game || currentScreen() !== 'none' || intro.on) return;
+    if (padTold || !pad.active || !game || currentScreen() !== 'none' || intro.on || visit.on)
+      return;
     padTold = true;
     toast(
       L(
@@ -562,7 +579,7 @@ async function main() {
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
     document.getElementById('tips-line')!.innerHTML =
-      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}${weddingHtml(comingSeed(lobby))}`;
+      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}${wishHtml(lobby.gang, comingSeed(lobby), loot.apartments())}${weddingHtml(comingSeed(lobby))}`;
   }
 
   const savesScreen = bindSaves({
@@ -623,8 +640,10 @@ async function main() {
         if (lobby.lastNight.stashed.length || lobby.lastNight.kept) endGuide();
         renderSummary(lobby.lastNight, () => {
           showScreen('none');
-          game?.setEnabled(true);
           lock();
+          const { wish } = lobby.lastNight!;
+          if (wish && game?.phase === 'day' && !AUTO) visit.play(wish);
+          else game?.setEnabled(true);
         });
         showScreen('summary');
         document.exitPointerLock?.();
@@ -641,6 +660,8 @@ async function main() {
       renderTrophyBoard(lobby.gang);
       heistBoard.sync(lobby.gang);
       quotaSheet.sync(lobby);
+      wishNote.sync(lobby.gang);
+      life.filipp.set(lobby.filipp);
       showHeistBoard(lobby);
       renderTips(lobby);
     };
@@ -762,12 +783,14 @@ async function main() {
     tickClay(t);
     garage.update(dt);
     quotaSheet.update();
+    wishNote.update();
     // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
     pollPad({
       day: game?.phase === 'day',
       window: () => !!game?.atWindow(),
       pointing: () =>
         !intro.on &&
+        !visit.on &&
         !finale.on &&
         (isPanel() ||
           currentScreen() === 'summary' ||
@@ -794,6 +817,8 @@ async function main() {
       game.update(dt, t);
       if (intro.on && (currentScreen() !== 'none' || game.phase !== 'day')) intro.stop();
       intro.update(dt);
+      if (visit.on && (currentScreen() !== 'none' || game.phase !== 'day')) visit.stop();
+      visit.update(dt);
       if (finale.on && (currentScreen() !== 'summary' || game.phase !== 'day')) finale.stop();
       finale.update(dt);
       // esposizione: dentro i palazzi di giorno la luce è più bassa; con le ombre il sole si ferma già ai muri
@@ -937,7 +962,7 @@ async function main() {
     scene.matrixWorldAutoUpdate = false;
     shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
-    vhs.render(scene, camera, t, intro.on || finale.on ? undefined : game?.overlay);
+    vhs.render(scene, camera, t, intro.on || visit.on || finale.on ? undefined : game?.overlay);
     scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);
@@ -972,6 +997,7 @@ async function main() {
     life,
     street,
     finale,
+    visit,
     sky,
     car,
     moped,

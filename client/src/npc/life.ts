@@ -44,6 +44,7 @@ import {
   type Talk,
 } from './acting';
 import { createFilipp, createFranciscu } from './clerks';
+import { createFilippWalk } from './filippWalk';
 import { createPonchutov } from './ponchutov';
 import {
   NAVI_BENCHES,
@@ -662,6 +663,9 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     playAt.push(new THREE.Vector3(cx - 3, 1, cz));
   }
 
+  /** Filipp quando è fuori dal negozio */
+  let filipp: ReturnType<typeof createFilippWalk> | undefined;
+  let filippBody: THREE.Object3D | undefined;
   // i commessi, il pescatore, i guardiani: li mette la città (acting.ts, FIGURES)
   for (const f of FIGURES.splice(0)) {
     const m = assetMesh(f.id);
@@ -673,6 +677,10 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     const s = sitters[sitters.length - 1]!;
     const worker = WORKERS[f.id];
     if (worker) s.idler = worker(m.tags);
+    if (f.id === 'filipp-rotonov') {
+      filipp = createFilippWalk(m.group, m.tags, ground);
+      filippBody = m.group;
+    }
     if (f.id !== 'zio-tolea') continue;
     s.idler = createTolea(m.tags, (x, z) => sfx.doze('snore', [x, 1.5, z], true));
     s.sleeps = true;
@@ -902,6 +910,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       // i piccoli ritardi di rete non si inseguono: si vedrebbero tremare tutti
       if (clockOff === null || Math.abs(off - clockOff) > 400) clockOff = off;
     },
+    /** Filipp al garage o per strada (npc/filippWalk.ts) */
+    filipp: filipp!,
     /** i passanti in piedi: chi può essere colpito (i bambini no, mai) */
     standing: () =>
       walkers.flatMap((w, i) =>
@@ -1178,6 +1188,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       for (const s of seats) if (!s.pivot.visible) s.o.rotation.x = Math.sin(t * 1.3) * 0.05;
       // seduti
       for (const s of sitters) {
+        if (s.o === filippBody && filipp?.update(dt, Date.now() + (clockOff ?? 0), people))
+          continue;
         const far = Math.hypot(s.o.position.x - me.x, s.o.position.z - me.z);
         const on = comesOut(s, far) && !s.gone && (!s.shop || city.marketOpen());
         s.o.visible = on;

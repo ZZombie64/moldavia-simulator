@@ -7,14 +7,14 @@ import { SPOT, onGarage } from '../world/garage/layout';
 
 const W = 256;
 const H = 340;
-const HAND = "'Segoe Print', 'Bradley Hand', 'Marker Felt', 'Comic Sans MS', cursive";
+export const HAND = "'Segoe Print', 'Bradley Hand', 'Marker Felt', 'Comic Sans MS', cursive";
 const TYPED = "'Courier New', Courier, monospace";
-const STAMP = "Impact, Haettenschweiler, 'Arial Narrow', sans-serif";
+export const STAMP = "Impact, Haettenschweiler, 'Arial Narrow', sans-serif";
 
-type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D;
 
 /** una scritta, stretta quanto basta per starci */
-function write(
+export function write(
   g: Pen,
   text: string,
   x: number,
@@ -29,7 +29,7 @@ function write(
 }
 
 /** la carta, coi bordi scuriti e la puntina */
-function paper(g: Pen, w: number, h: number, color: string) {
+export function paper(g: Pen, w: number, h: number, color: string) {
   g.clearRect(0, 0, w, h);
   g.fillStyle = color;
   g.fillRect(0, 0, w, h);
@@ -39,7 +39,7 @@ function paper(g: Pen, w: number, h: number, color: string) {
   g.fillStyle = dirt;
   g.fillRect(0, 0, w, h);
 }
-function pin(g: Pen, w: number) {
+export function pin(g: Pen, w: number) {
   g.fillStyle = '#8f1d14';
   g.beginPath();
   g.arc(w / 2, 13, 7, 0, 7);
@@ -143,7 +143,7 @@ function drawWarning(g: Pen) {
 }
 
 /** un foglio attaccato al muro: col davanti verso +x, come i mobili */
-function sheet(w: number, h: number, k: number) {
+export function sheet(w: number, h: number, k: number) {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [w, h];
   const map = new THREE.CanvasTexture(canvas);

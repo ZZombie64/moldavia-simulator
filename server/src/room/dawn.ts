@@ -75,10 +75,12 @@ export class Dawn {
       }
       // legato sul motorino riportato al garage (dentro, o al suo posto lì davanti)
       if (s.at === 'moped') {
+        const by = this.room.loot.lastHolder.get(item) ?? '';
         const [x, , z] = this.room.bikes.moped.pos;
         const home = Math.hypot(x - MOPED_HOME.pos[0], z - MOPED_HOME.pos[2]) < 8;
         if (!allOut && (home || inBase(this.room.bikes.moped.pos)))
-          this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+          this.room.loot.stashItem(item, by);
+        else gone(item, by);
         continue;
       }
       // rimasto sulla barca: è perso
@@ -178,6 +180,7 @@ export class Dawn {
     if (gameOver && !caught) this.room.disband();
     // la banda si è sciolta: la roba appena messa nella stash è persa col resto
     if (gameOver) lost.push(...kept.splice(0).map(({ kind, by }) => ({ kind, by })));
+    const wish = gameOver ? undefined : this.room.depot.askAgain();
     if (!gameOver) this.award(stolen, arrested.length, kept);
     saveGangs();
     this.room.lastNight = {
@@ -191,6 +194,7 @@ export class Dawn {
       arrested,
       dead,
       quota,
+      wish,
       funerals: caught ? 0 : funerals,
       promoted: !gameOver && rankOf(this.room.gang) > rankWas ? rankOf(this.room.gang) : undefined,
       bail: caught ? 0 : bail,

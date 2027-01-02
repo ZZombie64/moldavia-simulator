@@ -373,11 +373,13 @@ export class BankJob {
     const promoted = !over && rankOf(this.room.gang) > rankWas ? rankOf(this.room.gang) : undefined;
     const night = this.room.gang.nights;
     if (over) this.room.disband();
+    const wish = over ? undefined : this.room.depot.askAgain();
     saveGangs();
     this.room.lastNight = {
       at: Date.now(),
       night,
       quota,
+      wish,
       stashed: [],
       lost: [],
       earned,

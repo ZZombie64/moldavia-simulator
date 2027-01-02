@@ -5,7 +5,8 @@ import {
   ITEMS,
   depotItem,
   itemValue,
-  sputnikPays,
+  filippPays,
+  type ItemKind,
   L,
   RADIATOR,
   ROLE_INFO,
@@ -227,6 +228,11 @@ export function homeActions(n: NightParts, hide: Hide) {
     },
     item: {
       prompt(f) {
+        // quello del biglietto di Filipp (shared/src/wish.ts)
+        const wished = (k: ItemKind) =>
+          net.lobby.gang.wish?.kind === k
+            ? L(' · lo cerca Filipp', ' · Filipp wants it', ' · lo busca Filipp')
+            : '';
         // sullo scaffale della stash: la notte ci resta
         if (depotItem(f.id) && !isDay)
           return L(
@@ -236,9 +242,9 @@ export function homeActions(n: NightParts, hide: Hide) {
           );
         if (depotItem(f.id))
           return L(
-            `E · prendi ${ITEMS[f.kind].name} (allo Sputnik ${sputnikPays(f.id)} lei)`,
-            `E · take ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei at the Sputnik)`,
-            `E · coge ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei en el Sputnik)`,
+            `E · prendi ${ITEMS[f.kind].name} (allo Sputnik ${filippPays(f.id, net.lobby.gang)} lei)`,
+            `E · take ${ITEMS[f.kind].name} (${filippPays(f.id, net.lobby.gang)} lei at the Sputnik)`,
+            `E · coge ${ITEMS[f.kind].name} (${filippPays(f.id, net.lobby.gang)} lei en el Sputnik)`,
           );
         if (f.tool) {
           const { name } = TOOLS[f.tool];
@@ -262,10 +268,12 @@ export function homeActions(n: NightParts, hide: Hide) {
                 `${ITEMS[f.kind].name}: needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
                 `${ITEMS[f.kind].name}: hace falta ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o el ${ROLE_INFO[RADIATOR.role].name})`,
               );
-        return L(
-          `E · prendi ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
-          `E · take ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
-          `E · coge ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+        return (
+          L(
+            `E · prendi ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+            `E · take ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+            `E · coge ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+          ) + wished(f.kind)
         );
       },
       press(f) {

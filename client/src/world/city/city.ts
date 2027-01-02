@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mulberry32, GARAGE_LEVELS, type GarageLevel } from '@game/shared';
+import { GARAGE_LEVELS, mulberry32, openTonight, type GarageLevel } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { clayDecal, clayMaterial, clayShared } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
@@ -25,16 +25,7 @@ import { buildEst } from './quartiere-est';
 import { buildOvest } from './quartiere-ovest';
 import type { Physics } from '../physics';
 import { KIOSK } from './places';
-import {
-  HALF,
-  roadNet,
-  buildingLocal,
-  entrances,
-  faces,
-  layout,
-  openTonight,
-  type Building,
-} from './plan';
+import { HALF, roadNet, buildingLocal, entrances, faces, layout, type Building } from './plan';
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { createTurf } from './prato';
@@ -434,7 +425,7 @@ export function buildCity(seed: number, phys: Physics): City {
   const darkLights = new Set<PointLight>();
   let tonight = '';
   const setNight = (s: number) => {
-    const open = openTonight(planBuildings, s);
+    const open = openTonight(s);
     if (open.join() === tonight) return false;
     tonight = open.join();
     darkLights.clear();

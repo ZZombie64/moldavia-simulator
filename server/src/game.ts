@@ -197,6 +197,8 @@ export function handleConnection(ws: GameSocket) {
         return room.quota.pay(self.id, msg.amount);
       case 'shiftTip':
         return room.shops.shiftTip(self.id);
+      case 'filippSeen':
+        return room.visit.saw(self.id);
       case 'extra':
         return room.shops.extra(self.id, msg.buy);
       case 'sink':

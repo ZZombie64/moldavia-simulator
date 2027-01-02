@@ -3,9 +3,8 @@ import {
   CLOTHES_SHOP,
   MARKET,
   MARKET_ID,
+  OPEN_BLOCKS,
   VILLA_BUILDINGS,
-  hashSeed,
-  mulberry32,
 } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import raw from './pianta.json';
@@ -236,6 +235,12 @@ if (!clothes || (['x', 'z', 'w', 'd'] as const).some((k) => clothes[k] !== CLOTH
     `il negozio di vestiti in pianta.json non è dove dice CLOTHES_SHOP (shared/src/clothesShop.ts)`,
   );
 
+// i palazzi con la scala vera: il server (le richieste di Filipp, wish.ts) li conosce solo da OPEN_BLOCKS
+const blocks = BUILDINGS.filter((b) => b.open !== undefined).map((b) => [b.bi, b.floors]);
+if (blocks.join() !== OPEN_BLOCKS.join())
+  throw new Error(
+    `i palazzi che si aprono in pianta.json (${JSON.stringify(blocks)}) non sono quelli di OPEN_BLOCKS (shared/src/items.ts)`,
+  );
 // le casette: il server (la festa di nozze, partyVilla) le conosce solo da VILLA_BUILDINGS in shared/src/items.ts
 const casette = BUILDINGS.filter((b) => b.small === 'casetta').map((b) => b.bi);
 if (casette.join() !== VILLA_BUILDINGS.join())
@@ -270,21 +275,6 @@ export function buildingWorld(b: { x: number; z: number; yaw?: number }, lx: num
 
 /** Gli edifici, copie da usare per costruire: chi le cambia non tocca i dati. */
 export const layout = (): Building[] => BUILDINGS.map((b) => structuredClone(b) as Building);
-
-/** quanti palazzi sono aperti ogni notte */
-const OPEN_COUNT = 3;
-/**
- * In quali palazzi si entra stanotte (numeri interni `bi`): a caso dal seme della notte, uguali per
- * tutti. Gli altri hanno il portone chiuso.
- */
-export function openTonight(buildings: { bi: number; canOpen: boolean }[], seed: number): number[] {
-  const rnd = mulberry32(hashSeed(seed, 'portoni'));
-  const pool = buildings.flatMap((b) => (b.canOpen ? [b.bi] : []));
-  const out: number[] = [];
-  while (out.length < OPEN_COUNT && pool.length)
-    out.push(...pool.splice(Math.floor(rnd() * pool.length), 1));
-  return out.sort((a, b) => a - b);
-}
 
 const NUMBERS = new Map(BUILDINGS.map((b) => [b.bi, b.num]));
 /**

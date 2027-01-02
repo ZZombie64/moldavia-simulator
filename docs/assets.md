@@ -84,7 +84,9 @@ Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `
 suo caricatore, `pupazzo.ts`.
 
 Nel gioco pubblicato i `.glb` non viaggiano uno per uno: `client/modelli.ts` (un plugin di Vite) li mette in 12 pacchetti
-compressi (`modelli-N.pak`, 21 MB invece di 92), e `assets/modelFiles.ts` li apre. In sviluppo restano file sciolti e, se ne
+compressi (`modelli-N.pak`, 19 MB invece di 161: meshoptimizer, e numeri arrotondati di
+un ottavo di millimetro; `server/test/modelli.test.ts` controlla che le forme restino uguali, `TUTTI=1` per guardarle
+tutte), e `assets/modelFiles.ts` li apre. In sviluppo restano file sciolti e, se ne
 cambia uno, la pagina si ricarica da sola. Non c'è niente da fare a mano: basta che il `.glb` stia in `blender/<cartella>/`.
 
 ## Soggiorno

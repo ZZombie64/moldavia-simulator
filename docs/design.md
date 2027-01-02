@@ -192,10 +192,24 @@ per la roba pesante. All'alba quella che si sarebbe venduta (in garage, nel baul
 quando è pieno il resto lo compra lo Zio Tolea come sempre. **Tre posti nel box** [deciso], sei nell'officina, nove nel capannone;
 entra prima quella che vale di più [proposta]. Di giorno si prende dallo scaffale, si porta a mano o su un mezzo fino allo
 Sputnik e si vende a Filipp: paga il **90%** del valore, lo Zio Tolea il 70%, e Filipp non si stufa dei doppioni [proposta]. Un termosifone
-nella stash è già staccato dal muro: lo prende chiunque, senza chiave a tubo. Di notte è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
+nella stash è già staccato dal muro: lo prende chiunque, senza chiave a tubo. Quella che all'alba è rimasta su un mezzo lontano (motorino
+compreso) è persa, e il riepilogo lo dice. Di notte è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
 Se sono presi tutti e la cassa non copre la cauzione, o manca qualcosa alla quota l'ultimo giorno, lo Zio Tolea si prende la
 roba al suo prezzo finché basta: la stash non deve far finire la partita [proposta]. Chi la perde tutta è solo la banda che si
 scioglie. La moto col sidecar riportata di notte si vende e basta.
+
+**Le richieste di Filipp** [chieste da Phil, 2 gennaio; numeri: proposta] (`shared/src/wish.ts`): ogni tanto (all'alba, una volta su
+due, ma **una volta a settimana al massimo** e mai il primo giorno né la mattina dopo la prima notte) Filipp cerca una cosa pesante precisa e la paga **una volta e mezzo** il suo valore invece del 90%: il
+televisore 390 lei invece di 234. Ne vuole una sola, entro tre notti più il giorno dopo per portargliela; se scade non succede
+niente. Chiede solo roba che quella notte c'è davvero in una casa aperta e che non è già nella stash; la damigiana solo se non
+c'è altro. Un biglietto è attaccato alla stash e uno alla cassa dello Sputnik; sulla lavagna e accanto alla cartina, dopo le
+soffiate, c'è scritto anche in che casa si trova stanotte, così c'è un motivo per scegliere dove andare. Rubandola si legge «lo
+cerca Filipp».
+**Il biglietto lo porta lui** [chiesto da Phil, 2 gennaio; testi: proposta] (`client/src/game/filippVisit.ts`): chiuso il resoconto
+parte una scenetta di una ventina di secondi, saltabile. Filipp, scazzato e pigro, arriva al garage, dice cosa vuole, attacca il foglio
+alla stash e se ne va lamentandosi. Ognuno la vede per conto suo. Poi, fuori dalla scena, aspetta di lato al portone che l'abbiano
+vista tutti (40 secondi al massimo) e torna a piedi allo Sputnik, piano e con tre soste, in un minuto e mezzo circa
+(`client/src/npc/filippWalk.ts`): tutti lo vedono nello stesso punto. Finché non è dietro al banco non vende e non compra.
 
 **Il disegno sui fianchi** (30 dicembre, ordine di Phil): in officina, col furgone sul ponte, la scheda DISEGNO. Si disegna o
 si scrive su un foglio a quadretti e lo vedono tutti, uguale sui due fianchi. I colori costano 200 lei una volta sola, poi si

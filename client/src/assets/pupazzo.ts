@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clayMaterial, type RGB } from '../render/clay';
 import { LIMP_PIVOTS } from './gente';
 import { assetMesh } from './index';
-import { pupazzoFile } from './modelFiles';
+import { gltfLoader, pupazzoFile } from './modelFiles';
 import { bindSkeleton } from './skeletons';
 
 // Il pupazzo della banda, fatto in Blender (blender/pupazzo/): una pelle sola, morbida alle giunture.
@@ -105,7 +104,7 @@ const ready = () => {
 };
 
 export async function loadPupazzo() {
-  const { scene } = await new GLTFLoader().parseAsync(await pupazzoFile(), '');
+  const { scene } = await gltfLoader().parseAsync(await pupazzoFile(), '');
   scene.rotation.y = Math.PI;
   scene.updateMatrixWorld(true);
   const skins: THREE.SkinnedMesh[] = [];

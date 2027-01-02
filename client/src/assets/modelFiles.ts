@@ -1,7 +1,12 @@
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { files, packs } from 'virtual:modelli';
 
 // I byte dei modelli di Blender, per nome del file: dai pacchi compressi nel gioco pubblicato, uno per uno in sviluppo
 // (chi li prepara: client/modelli.ts).
+
+/** legge anche i modelli alleggeriti dalla build */
+export const gltfLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 const total = packs.reduce((s, p) => s + p.size, 0);
 let got = 0;
@@ -43,30 +48,33 @@ async function open(url: string) {
   }
 }
 
-/** nome → byte; si scarica una volta sola, poi chi l'ha letto lo lascia andare */
-let all: Promise<Map<string, ArrayBuffer>> | undefined;
+type File = [string, ArrayBuffer];
+/** un gruppo di modelli per scaricamento; si scarica una volta sola */
+let groups: Promise<File[]>[] | undefined;
 const load = () =>
-  (all ??= (async () => {
-    const one = async ([name, url]: [string, string]): Promise<[string, ArrayBuffer]> => {
+  (groups ??= [
+    ...Object.entries(files).map(async ([name, url]): Promise<File[]> => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`${url}: ${res.status}`);
-      return [name, await res.arrayBuffer()];
-    };
-    const parts = await Promise.all([
-      Promise.all(Object.entries(files).map(one)),
-      ...packs.map((p) => open(p.url)),
-    ]);
-    return new Map(parts.flat());
-  })());
+      return [[name, await res.arrayBuffer()]];
+    }),
+    ...packs.map((p) => open(p.url)),
+  ]);
+
+/** Ogni modello appena arriva il suo pacco, così si preparano mentre gli altri si scaricano. */
+export const eachModel = (use: (name: string, data: ArrayBuffer) => Promise<void>) =>
+  Promise.all(
+    load().map(async (g) => {
+      for (const [name, data] of await g) if (name !== PUPAZZO) await use(name, data);
+    }),
+  );
 
 const PUPAZZO = 'pupazzo-base';
 /** il pupazzo ha le ossa e il suo caricatore (pupazzo.ts) */
 export async function pupazzoFile() {
-  const m = await load();
-  const b = m.get(PUPAZZO);
-  if (!b) throw new Error('modello del pupazzo non trovato');
-  return b;
-}
-export async function modelFiles() {
-  return [...(await load())].filter(([name]) => name !== PUPAZZO);
+  for (const g of load()) {
+    const b = (await g).find(([name]) => name === PUPAZZO);
+    if (b) return b[1];
+  }
+  throw new Error('modello del pupazzo non trovato');
 }
