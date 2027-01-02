@@ -75,10 +75,12 @@ export class Dawn {
       }
       // legato sul motorino riportato al garage (dentro, o al suo posto lì davanti)
       if (s.at === 'moped') {
+        const by = this.room.loot.lastHolder.get(item) ?? '';
         const [x, , z] = this.room.bikes.moped.pos;
         const home = Math.hypot(x - MOPED_HOME.pos[0], z - MOPED_HOME.pos[2]) < 8;
         if (!allOut && (home || inBase(this.room.bikes.moped.pos)))
-          this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+          this.room.loot.stashItem(item, by);
+        else gone(item, by);
         continue;
       }
       // rimasto sulla barca: è perso

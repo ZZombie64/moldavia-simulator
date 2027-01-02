@@ -676,6 +676,13 @@ body:has(.foglio:not(.hidden))
 body:has(.foglio:not(.hidden)) #toasts {
   left: 25%;
 }
+/* con la cartina in mano gli avvisi stanno in basso, sotto al foglietto delle soffiate e accanto all'ora */
+body:has(#map-notes:not(.hidden)) #toasts {
+  left: 31%;
+  top: auto;
+  bottom: 2.2vh;
+  max-width: 34vw;
+}
 /* con la mappa in mano: come sto e cosa ho in mano si rivede quando la si posa */
 body:has(#map-notes:not(.hidden))
   :is(#heist-goals, #heist-marks, #heist-life, #body-osd, #gun-osd, #skill-osd, #crosshair) {
@@ -2761,6 +2768,11 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 }
 .playing:has(:is(#skill-osd, #car-osd):not(.hidden)) #trophy-cards {
   bottom: calc(176px * var(--h));
+}
+/* con la cartina in mano o le borse aperte il cartellino aspetta (ui/trophies.ts) */
+body:is(.bags, :has(#map-notes:not(.hidden))) .trophy-card {
+  visibility: hidden;
+  animation-play-state: paused;
 }
 .trophy-card {
   display: flex;

@@ -192,7 +192,8 @@ per la roba pesante. All'alba quella che si sarebbe venduta (in garage, nel baul
 quando è pieno il resto lo compra lo Zio Tolea come sempre. **Tre posti nel box** [deciso], sei nell'officina, nove nel capannone;
 entra prima quella che vale di più [proposta]. Di giorno si prende dallo scaffale, si porta a mano o su un mezzo fino allo
 Sputnik e si vende a Filipp: paga il **90%** del valore, lo Zio Tolea il 70%, e Filipp non si stufa dei doppioni [proposta]. Un termosifone
-nella stash è già staccato dal muro: lo prende chiunque, senza chiave a tubo. Di notte è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
+nella stash è già staccato dal muro: lo prende chiunque, senza chiave a tubo. Quella che all'alba è rimasta su un mezzo lontano (motorino
+compreso) è persa, e il riepilogo lo dice. Di notte è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
 Se sono presi tutti e la cassa non copre la cauzione, o manca qualcosa alla quota l'ultimo giorno, lo Zio Tolea si prende la
 roba al suo prezzo finché basta: la stash non deve far finire la partita [proposta]. Chi la perde tutta è solo la banda che si
 scioglie. La moto col sidecar riportata di notte si vende e basta.

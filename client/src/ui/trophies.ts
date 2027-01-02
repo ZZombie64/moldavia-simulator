@@ -62,12 +62,22 @@ const small = (text: string, cls = '') => {
 
 /** quanto resta a schermo un cartellino (ms) */
 const SHOW_MS = 7000;
+const TICK_MS = 200;
+/** cartina in mano o borse aperte: il cartellino le coprirebbe, aspetta (style.css lo nasconde e lo ferma) */
+const reading = () =>
+  document.body.classList.contains('bags') ||
+  !document.getElementById('map-notes')!.classList.contains('hidden');
 
 export function createTrophyCards() {
   const box = document.getElementById('trophy-cards')!;
   const queue: { id: TrophyId; by: string }[] = [];
   let busy = false;
   const next = () => {
+    if (queue.length && reading()) {
+      busy = true;
+      setTimeout(next, TICK_MS);
+      return;
+    }
     const t = queue.shift();
     if (!t) {
       busy = false;
@@ -94,10 +104,17 @@ export function createTrophyCards() {
     card.append(trophyIcon(t.id, 5), text);
     box.append(card);
     sfx.trophy();
-    setTimeout(() => {
+    let left = SHOW_MS;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (!reading()) left -= now - last;
+      last = now;
+      if (left > 0) return;
+      clearInterval(timer);
       card.remove();
       next();
-    }, SHOW_MS);
+    }, TICK_MS);
   };
   return {
     show(id: TrophyId, by: string) {
