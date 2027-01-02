@@ -6,6 +6,7 @@ import {
   ITEMS,
   L,
   T,
+  canWish,
   depotId,
   depotItem,
   fitsTrunk,
@@ -119,9 +120,12 @@ export class Depot {
       else delete gang.wish;
       return;
     }
-    gang.wish = newWish(gangSeed(CITY_SEED, gang), gang);
-    if (!gang.wish) delete gang.wish;
-    return gang.wish?.kind;
+    if (!canWish(gang)) return;
+    const wish = newWish(gangSeed(CITY_SEED, gang), gang);
+    if (!wish) return;
+    gang.wish = wish;
+    gang.wishAt = gang.nights;
+    return wish.kind;
   }
 
   /**

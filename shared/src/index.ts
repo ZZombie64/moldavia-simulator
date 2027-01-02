@@ -7,7 +7,7 @@ import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { OwnedVan } from './van';
 import type { Quota, QuotaNews } from './quota';
-import type { Wish } from './wish';
+import type { FilippVisit, Wish } from './wish';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { GarageLevel, LuxuryId } from './garage';
 import type { FreshenerId } from './fresheners';
@@ -568,6 +568,8 @@ export interface GangState {
   depot?: string[];
   /** la cosa che cerca Filipp (wish.ts) */
   wish?: Wish;
+  /** a che notte della banda ha scritto l'ultima volta */
+  wishAt?: number;
   /** il lusso comprato per il capannone */
   luxury?: LuxuryId[];
   /** il furgone (van.ts); niente: è ancora rotto a Navi */
@@ -692,6 +694,8 @@ export interface LobbyState {
   /** ms passati dall'inizio del giorno (fase lobby) */
   dayElapsed: number;
   lastNight: NightSummary | null;
+  /** Filipp è venuto a portare il biglietto (wish.ts) */
+  filipp?: FilippVisit;
   /** ruoli scelti alla lavagna del colpo, per giocatore */
   heistRoles?: Record<string, HeistRole>;
 }
@@ -965,6 +969,8 @@ export type ClientMessage =
   | { t: 'quota'; amount: number }
   /** la soffiata sui turni di Navi, dallo Zio Tolea (shifts.ts) */
   | { t: 'shiftTip' }
+  /** ho finito di vedere Filipp che porta il biglietto (wish.ts) */
+  | { t: 'filippSeen' }
   /** una spesa facoltativa (extras.ts); di notte, «lamiere» da Ponchutov: il samovar che ho in mano, e le salda gratis */
   | { t: 'extra'; buy: ExtraId }
   /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */

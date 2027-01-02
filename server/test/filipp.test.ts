@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
   CITY_SEED,
+  FILIPP_WAITS,
   ITEMS,
   MARKET_CASHIER,
+  WEEK_NIGHTS,
   WISH_CUT,
+  WISH_FIRST,
   WISH_NIGHTS,
   depotId,
   depotItem,
@@ -18,7 +21,7 @@ import {
   sputnikPays,
 } from '@game/shared';
 import { rooms } from '../src/game.js';
-import { band, closeAll, live, saved, start } from './banco.js';
+import { band, closeAll, live, pass, saved, start } from './banco.js';
 
 afterEach(closeAll);
 
@@ -60,15 +63,58 @@ test('il biglietto resta tre notti, più il giorno dopo per portargliela; poi se
   assert.equal(saved('scade').wish, undefined);
 });
 
-test('una mattina scrive, e si legge nel riepilogo', async () => {
+/** una notte a vuoto, senza il conto della quota: qui non c'entra */
+const dawn = (room: string, a: Awaited<ReturnType<typeof band>>[number]) => {
+  delete live(room).quota;
+  start([a!]);
+  rooms.get(room)!.dawn.finish();
+};
+
+test('scrive al massimo una volta a settimana, mai il primo giorno, e si legge nel riepilogo', async () => {
   const [a] = await band('scrive', ['a'], { garage: 1, money: 1e6 });
-  for (let n = 0; n < 12 && !live('scrive').wish; n++) {
-    start([a!]);
-    rooms.get('scrive')!.dawn.finish();
+  assert.equal(a!.lobby.filipp, undefined);
+  const wrote: number[] = [];
+  for (let n = 0; n < 60; n++) {
+    dawn('scrive', a!);
+    const news = a!.lobby.lastNight!.wish;
+    // viene al garage solo la mattina che scrive
+    assert.equal(!!a!.lobby.filipp, !!news);
+    if (!news) continue;
+    assert.equal(live('scrive').wish!.kind, news);
+    wrote.push(live('scrive').nights);
   }
-  const { wish } = live('scrive');
-  assert.ok(wish);
-  assert.equal(a!.lobby.lastNight!.wish, wish.kind);
+  assert.ok(wrote.length >= 4, `${wrote.length} in 60 notti`);
+  assert.ok(wrote[0]! >= WISH_FIRST, `la prima: notte ${wrote[0]}`);
+  wrote.slice(1).forEach((n, i) => assert.ok(n - wrote[i]! >= WEEK_NIGHTS, wrote.join(' ')));
+});
+
+test('riparte quando l’hanno visto tutti, e chi non guarda lo fa aspettare solo un po’', async () => {
+  const [a, b] = await band('torna', ['a', 'b'], { garage: 1, money: 1e6 });
+  const room = rooms.get('torna')!;
+  const comes = () => {
+    live('torna').wish = { kind: 'televisore', nights: WISH_NIGHTS };
+    room.lastNight = { ...room.lastNight!, wish: 'televisore' };
+    room.backToDay();
+  };
+  comes();
+  assert.deepEqual(a!.lobby.filipp, {});
+  const t0 = Date.now();
+  a!.say({ t: 'filippSeen' });
+  assert.equal(b!.lobby.filipp!.leaves, t0 + FILIPP_WAITS);
+  pass(5);
+  a!.say({ t: 'filippSeen' });
+  assert.equal(b!.lobby.filipp!.leaves, t0 + FILIPP_WAITS, 'due volte non conta');
+  b!.say({ t: 'filippSeen' });
+  assert.equal(a!.lobby.filipp!.leaves, Date.now());
+  // uno non risponde: quando arriva tardi lui è già partito, e non torna indietro
+  comes();
+  const t1 = Date.now();
+  a!.say({ t: 'filippSeen' });
+  pass(60);
+  b!.say({ t: 'filippSeen' });
+  assert.equal(a!.lobby.filipp!.leaves, t1 + FILIPP_WAITS);
+  start([a!, b!]);
+  assert.equal(a!.lobby.filipp, undefined);
 });
 
 test('la paga una volta e mezzo, una sola: la seconda al prezzo di sempre', async () => {

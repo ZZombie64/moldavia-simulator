@@ -46,7 +46,7 @@ export function createWishNote(scene: THREE.Scene, lit: () => boolean) {
   scene.add(shelf, shop.mesh);
   onGarage(({ yaw }, level) => {
     // nel box la stash è bassa: al muro lì sopra; gli altri hanno i ferri dello scaffale, dal lato libero
-    if (level === 1) home.mesh.position.set(-0.37, 1.42, -0.5);
+    if (level === 1) home.mesh.position.set(-0.32, 1.42, -0.5);
     else home.mesh.position.set(0.36, 1.35, 1.28);
     home.mesh.rotation.x = 0.04;
     shelf.position.set(SPOT.depot.x, 0, SPOT.depot.z);
@@ -58,6 +58,18 @@ export function createWishNote(scene: THREE.Scene, lit: () => boolean) {
   let was = '';
   let shade = 0;
   return {
+    /** non l'ha ancora attaccato (game/filippVisit.ts) */
+    hide(on: boolean) {
+      home.mesh.visible = !on;
+    },
+    /** dov'è il biglietto della stash nel mondo, e da che parte sta chi lo legge */
+    spot() {
+      shelf.updateMatrixWorld(true);
+      return {
+        at: home.mesh.getWorldPosition(new THREE.Vector3()),
+        out: new THREE.Vector3(1, 0, 0).applyQuaternion(shelf.quaternion),
+      };
+    },
     sync(gang: GangState) {
       shelf.visible = shop.mesh.visible = !!gang.wish;
       const now = JSON.stringify([gang.wish, L('it', 'en', 'es')]);

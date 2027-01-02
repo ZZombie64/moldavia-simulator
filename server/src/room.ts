@@ -67,6 +67,7 @@ import { Dawn } from './room/dawn.js';
 import { Trunk } from './room/trunk.js';
 import { Depot } from './room/depot.js';
 import { Quota } from './room/quota.js';
+import { Visit } from './room/visit.js';
 import { Dev } from './room/dev.js';
 
 /** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
@@ -98,6 +99,7 @@ export class Room {
   readonly trunk = new Trunk(this);
   readonly depot = new Depot(this);
   readonly quota = new Quota(this);
+  readonly visit = new Visit(this);
   readonly dev = new Dev(this);
   readonly saves = new Saves(this);
   clients = new Map<string, Client>();
@@ -720,6 +722,7 @@ export class Room {
     this.job.openBank();
     this.office.reset();
     this.dayStart = Date.now();
+    this.visit.begin();
     this.emptyCar();
     this.car.pos = lower(CAR_HOME.pos, CAR_SINK[this.vehicle]);
     this.loot.clearRides();
@@ -773,6 +776,7 @@ export class Room {
             : Date.now() - this.nightStart,
       dayElapsed: this.phase === 'lobby' ? Date.now() - this.dayStart : 0,
       lastNight: this.lastNight,
+      filipp: this.phase === 'lobby' ? this.visit.state : undefined,
       heistRoles: this.job.roles,
     };
   }

@@ -226,6 +226,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   };
 
   return {
+    /** durante una scenetta nel garage (game/filippVisit.ts) gli altri non stanno davanti alla telecamera */
+    hidden: false,
     /** da qui in poi le 9mm in mano agli altri hanno il mirino */
     set optics(on: boolean) {
       if (on === optics) return;
@@ -354,7 +356,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         }
         // si rialza dove è finito, non dove era caduto
         if (up && !e.obj.visible) e.obj.position.copy(e.target);
-        e.obj.visible = up;
+        e.obj.visible = up && !this.hidden;
         if (e.couch) {
           sitStill(e, e.couch);
           useHands(e, now);

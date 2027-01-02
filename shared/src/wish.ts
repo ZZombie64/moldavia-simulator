@@ -1,5 +1,6 @@
 import { depotItem, sputnikPays } from './depot';
 import type { GangState } from './index';
+import { WEEK_NIGHTS } from './quota';
 import { ITEMS, openHomes, rollApartment, type ItemKind } from './items';
 import { fitsTrunk } from './trunk';
 import { hashSeed, mulberry32 } from './rng';
@@ -19,6 +20,20 @@ export const WISH_NIGHTS = 3;
 export const WISH_CUT = 1.5;
 /** ogni alba senza un biglietto, quante volte ne scrive uno [proposta] */
 export const WISH_ODDS = 0.5;
+
+/** le prime notti non scrive: la banda ha altro a cui pensare [il primo giorno mai: chiesto da Phil] */
+export const WISH_FIRST = 2;
+/** può scrivere stamattina: una volta a settimana al massimo [chiesto da Phil] */
+export const canWish = ({ nights, wishAt }: Pick<GangState, 'nights' | 'wishAt'>) =>
+  nights >= WISH_FIRST && nights - (wishAt ?? -WEEK_NIGHTS) >= WEEK_NIGHTS;
+
+/** Filipp che porta il biglietto al garage, la mattina che lo scrive (client/src/npc/filippWalk.ts) */
+export interface FilippVisit {
+  /** quando se ne va, ora del server (ms): niente, finché nessuno ha finito di vedere la scenetta */
+  leaves?: number;
+}
+/** finita la scenetta aspetta gli altri fuori dal portone, ma non più di così (ms) [proposta] */
+export const FILIPP_WAITS = 40_000;
 
 /** quello che può chiedere: il termosifone ce l'hanno tutti */
 const HEAVY = (Object.keys(ITEMS) as ItemKind[]).filter(

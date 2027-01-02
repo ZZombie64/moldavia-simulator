@@ -77,6 +77,7 @@ import { TrophyBoard } from './garage/trophyBoard';
 import { createQuotaSheet } from './garage/quotaSheet';
 import { createWishNote } from './garage/wishNote';
 import { createFinale } from './game/finale';
+import { createFilippVisit } from './game/filippVisit';
 import { createIntro } from './game/intro';
 import {
   currentScreen,
@@ -334,6 +335,18 @@ async function main() {
 
   let introSeen = false;
   const intro = createIntro(camera, () => game?.setEnabled(true));
+  // la mattina che cerca qualcosa, Filipp porta il biglietto: dopo il resoconto
+  const visit = createFilippVisit({
+    scene,
+    camera,
+    note: wishNote,
+    hide(on) {
+      life.filipp.hidden = on;
+      game?.hideAll(on);
+    },
+    seen: () => net?.send({ t: 'filippSeen' }),
+    done: () => game?.setEnabled(true),
+  });
   // la fine del colpo, prima del foglio dei conti: quello è già aperto sotto, e intanto non si vede
   const finale = createFinale({
     scene,
@@ -424,6 +437,8 @@ async function main() {
 
   function leaveGame() {
     if (!game) return;
+    visit.stop();
+    life.filipp.set(undefined);
     game.dispose();
     game = undefined;
     crewReady.draw();
@@ -541,7 +556,8 @@ async function main() {
   /** i pulsanti che servono subito: una volta, la prima volta che si gioca col controller */
   let padTold = false;
   const tellPad = () => {
-    if (padTold || !pad.active || !game || currentScreen() !== 'none' || intro.on) return;
+    if (padTold || !pad.active || !game || currentScreen() !== 'none' || intro.on || visit.on)
+      return;
     padTold = true;
     toast(
       L(
@@ -624,8 +640,10 @@ async function main() {
         if (lobby.lastNight.stashed.length || lobby.lastNight.kept) endGuide();
         renderSummary(lobby.lastNight, () => {
           showScreen('none');
-          game?.setEnabled(true);
           lock();
+          const { wish } = lobby.lastNight!;
+          if (wish && game?.phase === 'day' && !AUTO) visit.play(wish);
+          else game?.setEnabled(true);
         });
         showScreen('summary');
         document.exitPointerLock?.();
@@ -643,6 +661,7 @@ async function main() {
       heistBoard.sync(lobby.gang);
       quotaSheet.sync(lobby);
       wishNote.sync(lobby.gang);
+      life.filipp.set(lobby.filipp);
       showHeistBoard(lobby);
       renderTips(lobby);
     };
@@ -771,6 +790,7 @@ async function main() {
       window: () => !!game?.atWindow(),
       pointing: () =>
         !intro.on &&
+        !visit.on &&
         !finale.on &&
         (isPanel() ||
           currentScreen() === 'summary' ||
@@ -797,6 +817,8 @@ async function main() {
       game.update(dt, t);
       if (intro.on && (currentScreen() !== 'none' || game.phase !== 'day')) intro.stop();
       intro.update(dt);
+      if (visit.on && (currentScreen() !== 'none' || game.phase !== 'day')) visit.stop();
+      visit.update(dt);
       if (finale.on && (currentScreen() !== 'summary' || game.phase !== 'day')) finale.stop();
       finale.update(dt);
       // esposizione: dentro i palazzi di giorno la luce è più bassa; con le ombre il sole si ferma già ai muri
@@ -940,7 +962,7 @@ async function main() {
     scene.matrixWorldAutoUpdate = false;
     shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
-    vhs.render(scene, camera, t, intro.on || finale.on ? undefined : game?.overlay);
+    vhs.render(scene, camera, t, intro.on || visit.on || finale.on ? undefined : game?.overlay);
     scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);
@@ -975,6 +997,7 @@ async function main() {
     life,
     street,
     finale,
+    visit,
     sky,
     car,
     moped,

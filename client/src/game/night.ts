@@ -454,6 +454,11 @@ export function createNight(d: NightDeps) {
 
   return {
     moveHome,
+    /** in una scenetta nel garage: né gli altri né il proprio corpo davanti alla telecamera */
+    hideAll(on: boolean) {
+      remotes.hidden = on;
+      view.visible = !on;
+    },
     player,
     /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
     overlay: (r: THREE.WebGLRenderer) => inv.render(r),
